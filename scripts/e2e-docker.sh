@@ -2,15 +2,44 @@
 # Runs the Playwright tests in Microsoft's Playwright image, so no Chrome is needed on the
 # machine and results match on Windows, Linux and macOS. Extra arguments go to Playwright.
 #   sh scripts/e2e-docker.sh [e2e/some.spec.ts]
+#
+# The built UI (dist/) comes from the host, but node_modules must match the container's OS:
+# it lives in a named Docker volume (installed from the lockfile, reinstalled only when the
+# lockfile changes), so the host's node_modules is never touched. Reset with:
+#   docker volume rm sysradio-e2e-modules sysradio-e2e-cache
 set -eu
 cd "$(dirname "$0")/.."
 VERSION=$(node -p "require('@playwright/test/package.json').version")
+PNPM=$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '')")
+IMAGE="mcr.microsoft.com/playwright:v$VERSION-noble"
+MODULES=sysradio-e2e-modules # node_modules for Linux
+CACHE=sysradio-e2e-cache     # pnpm itself and its package store
+UIDGID="$(id -u):$(id -g)"
 
 pnpm build
 
-# Own UID, so files written to dist and test-results do not end up owned by root.
-docker run --rm --init \
-  --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=1 -e SCREENS="${SCREENS:-}" \
-  -v "$PWD:/work" -w /work \
-  "mcr.microsoft.com/playwright:v$VERSION-noble" \
-  npx playwright test "$@"
+# New volumes belong to root; hand them to the current user once.
+docker run --rm --user root -v "$MODULES:/modules" -v "$CACHE:/cache" "$IMAGE" \
+  chown "$UIDGID" /modules /cache
+
+# Same user, same mounts for the install and the test run.
+run() {
+  docker run --rm --init --user "$UIDGID" -e HOME=/tmp -e CI=1 \
+    -v "$PWD:/work" -v "$MODULES:/work/node_modules" -v "$CACHE:/cache" -w /work \
+    "$IMAGE" "$@"
+}
+
+# Marker: lockfile, pnpm and Playwright (image) versions; any change reinstalls.
+STAMP="$(cksum < pnpm-lock.yaml) pnpm@$PNPM pw@$VERSION"
+if [ "$(run sh -c 'cat node_modules/.e2e-stamp 2>/dev/null || true')" != "$STAMP" ]; then
+  echo "Installing Linux node_modules into volume $MODULES ..."
+  run sh -c "
+    set -eu
+    [ -x /cache/pnpm/node_modules/.bin/pnpm ] && [ \"\$(/cache/pnpm/node_modules/.bin/pnpm --version)\" = '$PNPM' ] ||
+      npm install --prefix /cache/pnpm --no-audit --no-fund pnpm@$PNPM
+    /cache/pnpm/node_modules/.bin/pnpm install --frozen-lockfile --store-dir /cache/store
+    printf '%s' '$STAMP' > node_modules/.e2e-stamp
+  "
+fi
+
+run env SCREENS="${SCREENS:-}" npx playwright test "$@"

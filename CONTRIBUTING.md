@@ -19,6 +19,12 @@ station, its name or stream URL.
    pnpm test:e2e:docker       # browser and accessibility tests in Docker
    ```
 
+   The browser tests build the UI on the host and run Playwright in Docker. Linux
+   `node_modules` live in the named volumes `sysradio-e2e-modules` and `sysradio-e2e-cache`
+   (installed from the lockfile on the first run and whenever it changes), so your own
+   `node_modules` is never touched. The first run downloads the Playwright image, which
+   takes a while. To start clean: `docker volume rm sysradio-e2e-modules sysradio-e2e-cache`.
+
 3. Describe what changed and why.
 
 Guidelines:
