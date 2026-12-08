@@ -20,6 +20,9 @@
   --hero-control: #a99cf0;
   --viz-1: #67e8f9;
   --viz-2: #c4b5fd;
+  --festive-tree: #8ee0b0;
+  --festive-gold: #f7dc8a;
+  --festive-gift: #ff9f9a;
   --tooltip-bg: #16161c;
   --tooltip-text: #ffffff;
   --radius-sm: 6px;
@@ -60,6 +63,9 @@
     --hero-control: #9a8cf0;
     --viz-1: #67e8f9;
     --viz-2: #c4b5fd;
+    --festive-tree: #8ee0b0;
+    --festive-gold: #f7dc8a;
+    --festive-gift: #ff9f9a;
     --tooltip-bg: #f2f2f5;
     --tooltip-text: #16161c;
   }

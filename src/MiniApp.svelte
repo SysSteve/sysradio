@@ -10,6 +10,7 @@
   import Volume from '@lucide/svelte/icons/volume-2';
   import VolumeOff from '@lucide/svelte/icons/volume-x';
   import X from '@lucide/svelte/icons/x';
+  import Festive from './components/Festive.svelte';
   import StationLogo from './components/StationLogo.svelte';
   import Visualizer from './components/Visualizer.svelte';
   import { translator } from './lib/i18n';
@@ -88,6 +89,9 @@
 
 <main class="mini" aria-label={t('mini.label')}>
   <div class="bg" data-tauri-drag-region></div>
+  {#if snap?.festive}
+    <div class="festive-layer" aria-hidden="true"><Festive /></div>
+  {/if}
   {#if snap?.visualizer}
     <div class="viz-layer" aria-hidden="true">
       <Visualizer {levels} active={snap.status === 'playing'} bars={24} />
@@ -237,6 +241,13 @@
     position: absolute;
     inset: 0;
     z-index: -2;
+  }
+
+  .festive-layer {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
   }
 
   .viz-layer {

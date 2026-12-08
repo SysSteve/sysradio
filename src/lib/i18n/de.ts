@@ -112,6 +112,7 @@ export const de = {
   'region.dach': 'DACH (Deutschland, Österreich, Schweiz)',
   'region.latam': 'Lateinamerika',
 
+  'genre.christmas': 'Weihnachten',
   'genre.pop': 'Pop',
   'genre.rock': 'Rock',
   'genre.news': 'Nachrichten',
@@ -172,6 +173,9 @@ export const de = {
   'settings.general': 'Allgemein',
   'settings.language': 'Sprache',
   'settings.languageAuto': 'Wie das System',
+  'settings.festive': 'Weihnachtsdeko',
+  'settings.festiveAuto': 'Automatisch (1. Dezember bis 6. Januar)',
+  'settings.festiveOff': 'Aus',
   'settings.autostart': 'Beim Anmelden starten (im Infobereich)',
   'settings.closeToTray': 'Schließen-Knopf minimiert in den Infobereich',
   'settings.resume': 'Beim Start den letzten Sender abspielen',

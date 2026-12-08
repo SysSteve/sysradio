@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { AppState } from '../lib/app.svelte';
   import { languageNames, type Locale } from '../lib/i18n';
-  import type { Language } from '../lib/types';
+  import type { Language, Settings } from '../lib/types';
   import ShortcutEditor from './ShortcutEditor.svelte';
 
   const SOURCE_URL = 'https://github.com/SysSteve/sysradio';
@@ -104,6 +104,18 @@
         {#each Object.entries(languageNames) as [code, name] (code)}
           <option value={code} lang={code as Locale}>{name}</option>
         {/each}
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="settings-festive">{t('settings.festive')}</label>
+      <select
+        id="settings-festive"
+        class="select"
+        value={app.settings.festive}
+        onchange={(e) => (app.settings.festive = e.currentTarget.value as Settings['festive'])}
+      >
+        <option value="auto">{t('settings.festiveAuto')}</option>
+        <option value="off">{t('settings.festiveOff')}</option>
       </select>
     </div>
     <ul class="toggles">

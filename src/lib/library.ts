@@ -19,6 +19,7 @@ export const defaultSettings: Settings = {
   alwaysOnTop: false,
   mini: false,
   language: 'auto',
+  festive: 'auto',
   announceTitles: false,
   visualizer: true,
   autoUpdate: true,
@@ -51,6 +52,7 @@ export function restoreSettings(raw: unknown): Settings {
     language: ['de', 'en', 'es', 'fr'].includes(value.language as string)
       ? (value.language as Settings['language'])
       : 'auto',
+    festive: value.festive === 'off' ? 'off' : 'auto',
     announceTitles: bool('announceTitles'),
     visualizer: bool('visualizer'),
     autoUpdate: bool('autoUpdate'),

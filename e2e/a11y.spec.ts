@@ -104,6 +104,27 @@ for (const scheme of ['light', 'dark'] as const) {
       );
     });
 
+  test(`accessible: holiday decorations (${scheme})`, async ({ page, context }) => {
+    await context.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+    await page.emulateMedia({ colorScheme: scheme });
+    await open(page, ['s1'], { festive: 'auto' });
+    await page.getByRole('button', { name: /abspielen$/ }).click();
+    await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+    for (const width of [400, 320]) {
+      await page.setViewportSize({ width, height: 640 });
+      await expect(page.getByTestId('festive')).toBeVisible();
+      const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      expect(
+        results.violations.map(
+          (v) => `${width}: ${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`,
+        ),
+      ).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    }
+  });
+
   test(`accessible: floating player (${scheme})`, async ({ page, context }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await open(page, ['s1']);

@@ -1,5 +1,13 @@
 import { expect, it } from 'vitest';
-import { GENRES, REGIONS, displayName, localisedFacets } from './catalog';
+import {
+  GENRES,
+  QUICK_GENRES,
+  REGIONS,
+  displayName,
+  genresFor,
+  localisedFacets,
+  quickGenres,
+} from './catalog';
 
 it('regions contain Ecuador and Colombia, codes are unique', () => {
   expect(REGIONS.latam).toEqual(expect.arrayContaining(['EC', 'CO']));
@@ -25,4 +33,15 @@ it('localises country and language names', () => {
       'region',
     ).map((f) => f.label),
   ).toEqual(['Austria', 'Ecuador']);
+});
+
+it('offers Christmas as the first genre only in the holiday season', () => {
+  const winter = new Date(2026, 11, 20);
+  const spring = new Date(2027, 1, 15);
+  expect(quickGenres(winter)[0]).toEqual(['christmas', 'christmas']);
+  expect(quickGenres(winter)).toHaveLength(QUICK_GENRES + 1);
+  expect(genresFor(winter)[0]?.[0]).toBe('christmas');
+  expect(quickGenres(spring)).toEqual(GENRES.slice(0, QUICK_GENRES));
+  expect(genresFor(spring)).toBe(GENRES);
+  expect(new Set(genresFor(winter).map(([key]) => key)).size).toBe(genresFor(winter).length);
 });

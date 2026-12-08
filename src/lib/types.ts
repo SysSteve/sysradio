@@ -126,6 +126,8 @@ export interface Settings {
   /** Floating player instead of the main window. */
   mini: boolean;
   language: Language;
+  /** Holiday decorations: automatic in season (Dec 1 – Jan 6) or never. */
+  festive: 'auto' | 'off';
   announceTitles: boolean;
   visualizer: boolean;
   /** Look for new versions on start and every few hours. */
@@ -158,6 +160,8 @@ export interface PlayerSnapshot {
   hasFavorites: boolean;
   locale: Exclude<Language, 'auto'>;
   visualizer: boolean;
+  /** Holiday decorations are on (the floating player shows quiet snow only). */
+  festive: boolean;
   shortcuts: Shortcuts;
   /** A newer version is waiting (shown as a small hint in the floating player). */
   updateVersion: string | null;

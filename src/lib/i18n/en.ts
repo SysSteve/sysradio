@@ -112,6 +112,7 @@ export const en: Messages = {
   'region.dach': 'DACH (Germany, Austria, Switzerland)',
   'region.latam': 'Latin America',
 
+  'genre.christmas': 'Christmas',
   'genre.pop': 'Pop',
   'genre.rock': 'Rock',
   'genre.news': 'News',
@@ -172,6 +173,9 @@ export const en: Messages = {
   'settings.general': 'General',
   'settings.language': 'Language',
   'settings.languageAuto': 'Same as system',
+  'settings.festive': 'Holiday decorations',
+  'settings.festiveAuto': 'Automatic (December 1 to January 6)',
+  'settings.festiveOff': 'Off',
   'settings.autostart': 'Start when you sign in (in the notification area)',
   'settings.closeToTray': 'Close button minimizes to the notification area',
   'settings.resume': 'Play the last station on startup',

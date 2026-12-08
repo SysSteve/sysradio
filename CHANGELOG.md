@@ -6,6 +6,17 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-08
+
+### Added
+
+- Holiday decorations from December 1 to January 6: light snow falls in the player area and a
+  small decorated tree with presents sits next to the station name. The floating player shows
+  the snow only. The tree is hidden in narrow windows. With reduced motion turned on in the
+  system settings, the snow stands still. Settings → Holiday decorations turns it all off.
+- During the same season, the search offers "Christmas" as the first quick pick. It
+  disappears again after January 6.
+
 ## [0.3.5] - 2026-11-18
 
 ### Fixed
@@ -135,7 +146,9 @@ All notable changes to SysRadio. The format follows
 First version: search, favorites, history, now playing, tray, media keys, autostart, English
 and German.
 
-[Unreleased]: https://github.com/SysSteve/sysradio/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/SysSteve/sysradio/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.6
+[0.3.5]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.5
 [0.3.3]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.3
 [0.3.2]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.2
 [0.3.1]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.1

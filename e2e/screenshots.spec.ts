@@ -12,6 +12,9 @@ const SIZES = [
   { width: 720, height: 680 },
 ];
 
+/** A fixed day in the holiday season, so the decorations (and the Christmas pick) show. */
+const FESTIVE_DAY = new Date(2026, 11, 20, 12, 0);
+
 test.use({ locale: 'de-DE' });
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -21,7 +24,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.setViewportSize(size);
       const shot = (name: string) =>
         page.screenshot({ path: `test-results/screens/${name}-${scheme}-${size.width}.png` });
-      await open(page);
+      await page.clock.install({ time: FESTIVE_DAY });
+      await open(page, [], { festive: 'auto' });
       await page.getByRole('heading', { name: 'Beliebt in Deutschland' }).waitFor();
       await page.getByText('Filter', { exact: true }).click();
       await shot('search');
@@ -46,7 +50,8 @@ for (const scheme of ['light', 'dark'] as const) {
 
   test(`screens ${scheme} floating player`, async ({ page, context }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await open(page, ['s1', 's2']);
+    await page.clock.install({ time: FESTIVE_DAY });
+    await open(page, ['s1', 's2'], { festive: 'auto' });
     const mini = await context.newPage();
     await mini.emulateMedia({ colorScheme: scheme });
     await mini.goto('/mini.html');

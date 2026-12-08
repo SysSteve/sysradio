@@ -113,6 +113,7 @@ export const es: Messages = {
   'region.dach': 'DACH (Alemania, Austria, Suiza)',
   'region.latam': 'Latinoamérica',
 
+  'genre.christmas': 'Navidad',
   'genre.pop': 'Pop',
   'genre.rock': 'Rock',
   'genre.news': 'Noticias',
@@ -173,6 +174,9 @@ export const es: Messages = {
   'settings.general': 'General',
   'settings.language': 'Idioma',
   'settings.languageAuto': 'Igual que el sistema',
+  'settings.festive': 'Decoración navideña',
+  'settings.festiveAuto': 'Automática (del 1 de diciembre al 6 de enero)',
+  'settings.festiveOff': 'Desactivada',
   'settings.autostart': 'Iniciar al iniciar sesión (en el área de notificación)',
   'settings.closeToTray': 'El botón Cerrar minimiza al área de notificación',
   'settings.resume': 'Reproducir la última emisora al iniciar',

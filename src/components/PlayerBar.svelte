@@ -15,6 +15,8 @@
   import { toLevels } from '../lib/spectrum';
   import { tooltip } from '../lib/tooltip';
   import type { ShortcutAction } from '../lib/types';
+  import Festive from './Festive.svelte';
+  import FestiveTree from './FestiveTree.svelte';
   import SleepTimer from './SleepTimer.svelte';
   import StationLogo from './StationLogo.svelte';
   import Visualizer from './Visualizer.svelte';
@@ -74,6 +76,9 @@
 </script>
 
 <section class="player" aria-label={t('player.label')}>
+  {#if app.festive}
+    <div class="festive-layer"><Festive /></div>
+  {/if}
   {#if app.settings.visualizer}
     <div class="viz-layer">
       <Visualizer {levels} active={player.status === 'playing'} />
@@ -91,6 +96,7 @@
         <span class="line-text">{line}</span>
       </p>
     </div>
+    {#if app.festive}<div class="tree-slot"><FestiveTree /></div>{/if}
     <button
       class="hero-btn"
       aria-label={t('player.favoriteAdd')}
@@ -216,6 +222,28 @@
     background-color: var(--hero-2);
     background-image: linear-gradient(135deg, var(--hero-1) 0%, var(--hero-2) 100%);
     color: var(--on-hero);
+    container-type: inline-size;
+  }
+
+  .festive-layer {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* The tree takes its own column next to the star; too narrow a window hides it. */
+  .tree-slot {
+    display: none;
+  }
+
+  @container (min-width: 340px) {
+    .top:has(.tree-slot) {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+    .tree-slot {
+      display: block;
+    }
   }
 
   .viz-layer {

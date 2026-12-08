@@ -3,7 +3,7 @@
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
   import { untrack } from 'svelte';
   import type { AppState } from '../lib/app.svelte';
-  import { GENRES, QUICK_GENRES, REGIONS, localisedFacets, type RegionId } from '../lib/catalog';
+  import { genresFor, quickGenres, REGIONS, localisedFacets, type RegionId } from '../lib/catalog';
   import type { MessageKey } from '../lib/i18n';
   import type { Facet, SearchOrder, Station } from '../lib/types';
   import StationList from './StationList.svelte';
@@ -23,6 +23,11 @@
   let where = $state(initialWhere);
   let language = $state('');
   let tag = $state('');
+  const date = $derived(new Date(app.now));
+  // The seasonal pick disappears after the season; a chosen one is cleared with it.
+  $effect(() => {
+    if (tag === 'christmas' && !genresFor(date).some(([, v]) => v === 'christmas')) tag = '';
+  });
   let order = $state<SearchOrder>('clickcount');
   let results = $state<Station[]>([]);
   let status = $state<'loading' | 'done' | 'error'>('loading');
@@ -135,7 +140,7 @@
   </div>
 
   <div class="chips" role="group" aria-label={t('search.quickGenres')}>
-    {#each GENRES.slice(0, QUICK_GENRES) as [key, value] (key)}
+    {#each quickGenres(date) as [key, value] (key)}
       <button
         type="button"
         class="chip"
@@ -186,7 +191,7 @@
         <label class="label" for="search-genre">{t('search.genre')}</label>
         <select id="search-genre" class="select" bind:value={tag}>
           <option value="">{t('search.genreAll')}</option>
-          {#each GENRES as [key, value] (key)}
+          {#each genresFor(date) as [key, value] (key)}
             <option {value}>{t(`genre.${key}` as MessageKey)}</option>
           {/each}
         </select>

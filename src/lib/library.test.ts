@@ -116,6 +116,8 @@ describe('restoring stored data', () => {
       mini: true,
     });
     expect(restoreSettings({ language: 'fr' }).language).toBe('fr');
+    expect(restoreSettings({ festive: 'off' }).festive).toBe('off');
+    expect(restoreSettings({ festive: 'always' }).festive).toBe('auto');
   });
 
   it('keeps only valid, unique stations', () => {

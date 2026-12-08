@@ -1,3 +1,4 @@
+import { isFestiveSeason } from './festive';
 import type { Facet } from './types';
 
 /** Regions as groups of countries (the directory only knows countries). */
@@ -61,6 +62,19 @@ export const GENRES = [
   ['ambient', 'ambient'],
 ] as const;
 export const QUICK_GENRES = 8;
+
+/** Seasonal pick shown first while the holiday season runs (see `isFestiveSeason`). */
+const CHRISTMAS = ['christmas', 'christmas'] as const;
+
+/** Genres offered on `date`: the seasonal Christmas pick leads during the holiday season. */
+export function genresFor(date: Date): readonly (readonly [string, string])[] {
+  return isFestiveSeason(date) ? [CHRISTMAS, ...GENRES] : GENRES;
+}
+
+/** The quick-pick chips on `date`: the usual eight, plus Christmas in season. */
+export function quickGenres(date: Date): readonly (readonly [string, string])[] {
+  return genresFor(date).slice(0, isFestiveSeason(date) ? QUICK_GENRES + 1 : QUICK_GENRES);
+}
 
 /** Localised names via the browser's Intl data, falling back to the directory's name. */
 export function displayName(facet: Facet, locale: string, type: 'region' | 'language'): string {

@@ -1,5 +1,6 @@
 import { AudioGraph } from './audio-graph';
 import * as eq from './eq';
+import { isFestiveSeason } from './festive';
 import { resolveLocale, systemCountry, translator } from './i18n';
 import {
   SHORTCUT_ACTIONS,
@@ -71,6 +72,10 @@ export class AppState {
   sleepUntil = $state<number | null>(null);
   /** Updated every few seconds while the sleep timer runs (for the remaining minutes). */
   now = $state(Date.now());
+  /** True while the holiday decorations are due (setting on automatic and within the season). */
+  get festive() {
+    return this.settings.festive === 'auto' && isFestiveSeason(new Date(this.now));
+  }
   #sleepTimer: ReturnType<typeof setInterval> | undefined;
   /** Text for screen readers after drag and drop or similar silent changes. */
   announcement = $state('');
@@ -83,6 +88,8 @@ export class AppState {
     this.platform = platform;
     this.systemLanguage = systemLanguage;
     this.graph = new AudioGraph(audio);
+    // Re-evaluate the date hourly so the holiday season starts and ends in a running app.
+    setInterval(() => (this.now = Date.now()), 3_600_000);
     this.player = new Player(
       {
         streamUrl: (url, session) => platform.streamUrl(url, session),

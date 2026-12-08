@@ -108,6 +108,7 @@
       hasFavorites: app.library.favorites.length > 0,
       locale: app.locale,
       visualizer: app.settings.visualizer,
+      festive: app.festive,
       shortcuts: $state.snapshot(app.settings.shortcuts),
       updateVersion: app.updateWaiting,
     };

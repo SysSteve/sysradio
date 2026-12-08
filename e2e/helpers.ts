@@ -11,8 +11,7 @@ export async function open(
       if (sessionStorage.getItem('seeded')) return;
       sessionStorage.setItem('seeded', '1');
       localStorage.clear();
-      if (Object.keys(settings).length)
-        localStorage.setItem('sysradio:settings', JSON.stringify(settings));
+      localStorage.setItem('sysradio:settings', JSON.stringify(settings));
       if (ids.length === 0) return;
       const all = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10'];
       // Minimal records; the app refreshes favourites from the (sample) directory on start.
@@ -33,7 +32,8 @@ export async function open(
         }));
       localStorage.setItem('sysradio:library', JSON.stringify({ favorites, recent: [] }));
     },
-    { ids: favorites, settings },
+    // Holiday decorations are off unless a test asks for them, so tests do not depend on the date.
+    { ids: favorites, settings: { festive: 'off', ...settings } },
   );
   await page.goto('/');
 }

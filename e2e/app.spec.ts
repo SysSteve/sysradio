@@ -337,3 +337,73 @@ test('sleep timer stops playback after the chosen time', async ({ page }) => {
   await expect(page.getByText('Schlaf-Timer abgelaufen: Wiedergabe gestoppt.')).toBeVisible();
   await expect(player.getByRole('button', { name: 'Schlaf-Timer' })).toBeVisible();
 });
+
+test.describe('holiday decorations', () => {
+  const AUTO = { festive: 'auto' };
+  const player = (page: Page) => page.getByRole('region', { name: 'Player' });
+
+  test('shown in the player during the season, with a tree in a normal window', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+    await open(page, ['s1'], AUTO);
+    await expect(player(page).getByTestId('festive')).toBeVisible();
+    await expect(player(page).getByTestId('festive-tree')).toBeVisible();
+    // Never over the list or the tabs.
+    await expect(page.getByRole('list', { name: 'Favoriten' }).getByTestId('festive')).toHaveCount(
+      0,
+    );
+  });
+
+  test('the tree gives way in a very narrow window, the snow stays', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+    await open(page, ['s1'], AUTO);
+    await expect(player(page).getByTestId('festive')).toBeVisible();
+    await expect(player(page).getByTestId('festive-tree')).toBeHidden();
+  });
+
+  test('absent outside the season', async ({ page }) => {
+    await page.clock.install({ time: new Date(2027, 1, 15, 12, 0) });
+    await open(page, ['s1'], AUTO);
+    await expect(player(page).getByRole('heading')).toBeVisible();
+    await expect(page.getByTestId('festive')).toHaveCount(0);
+    await expect(page.getByTestId('festive-tree')).toHaveCount(0);
+  });
+
+  test('absent when switched off in the settings, and the choice is kept', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+    await open(page, ['s1'], AUTO);
+    await expect(page.getByTestId('festive')).toBeVisible();
+    await page.getByRole('tab', { name: 'Einstellungen' }).click();
+    await page.getByLabel('Weihnachtsdeko').selectOption({ label: 'Aus' });
+    await expect(page.getByTestId('festive')).toHaveCount(0);
+    await page.reload();
+    await expect(player(page).getByRole('heading')).toBeVisible();
+    await expect(page.getByTestId('festive')).toHaveCount(0);
+  });
+
+  test('ends by itself when the season is over in a running app', async ({ page }) => {
+    await page.clock.install({ time: new Date(2027, 0, 6, 23, 30) });
+    await open(page, ['s1'], AUTO);
+    await expect(page.getByTestId('festive')).toBeVisible();
+    await page.clock.fastForward('01:30:00');
+    await expect(page.getByTestId('festive')).toHaveCount(0);
+  });
+
+  test('search offers Christmas first, only in the season', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+    await open(page, [], AUTO);
+    const chips = page.getByRole('group', { name: 'Schnellauswahl Genre' }).getByRole('button');
+    await expect(chips.first()).toHaveText('Weihnachten');
+    await expect(chips).toHaveCount(9);
+  });
+
+  test('search has no Christmas chip out of season', async ({ page }) => {
+    await page.clock.install({ time: new Date(2027, 1, 15, 12, 0) });
+    await open(page, [], AUTO);
+    await expect(page.getByRole('heading', { name: 'Beliebt in Deutschland' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Weihnachten' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Pop', exact: true })).toBeVisible();
+  });
+});
