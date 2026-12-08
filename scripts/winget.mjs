@@ -29,7 +29,6 @@ ReleaseDate: ${new Date().toISOString().slice(0, 10)}
 AppsAndFeaturesEntries:
 - DisplayName: SysRadio
   Publisher: ${arpPublisher}
-  DisplayVersion: ${version}
   ProductCode: SysRadio
 Dependencies:
   PackageDependencies:
