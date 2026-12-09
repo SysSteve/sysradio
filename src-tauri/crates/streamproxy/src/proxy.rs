@@ -29,10 +29,11 @@ use serde::Serialize;
 use std::collections::{HashMap, VecDeque};
 use std::convert::Infallible;
 use std::net::SocketAddr;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::Duration;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
+use tokio::task::JoinHandle;
 
 /// Logos larger than this are not proxied.
 const MAX_LOGO_BYTES: usize = 1024 * 1024;
@@ -69,6 +70,9 @@ pub struct ProxyInfo {
 struct Shared {
     base: String,
     token: String,
+    /// Secret of this listener, answered on `/health`: proves that the program on the port is
+    /// this one, not another that took the port after the system took it back.
+    proof: String,
     http: reqwest::Client,
     sink: TitleSink,
     logos: Mutex<LogoCache>,
@@ -99,10 +103,21 @@ impl LogoCache {
 
 /// Starts the proxy on a free loopback port and returns where it listens.
 pub async fn start(user_agent: &str, sink: TitleSink) -> std::io::Result<ProxyInfo> {
+    spawn_listener(user_agent, sink)
+        .await
+        .map(|(info, _, _)| info)
+}
+
+/// Binds a loopback port and serves it from a new task; the handle ends that task.
+async fn spawn_listener(
+    user_agent: &str,
+    sink: TitleSink,
+) -> std::io::Result<(ProxyInfo, JoinHandle<()>, String)> {
     crate::init_tls();
     let listener = TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0))).await?;
     let port = listener.local_addr()?.port();
     let token = format!("{:032x}", rand::random::<u128>());
+    let proof = format!("{:032x}", rand::random::<u128>());
     let http = reqwest::Client::builder()
         .user_agent(user_agent)
         .connect_timeout(Duration::from_secs(10))
@@ -114,11 +129,12 @@ pub async fn start(user_agent: &str, sink: TitleSink) -> std::io::Result<ProxyIn
     let shared = Arc::new(Shared {
         base: base.clone(),
         token: token.clone(),
+        proof: proof.clone(),
         http,
         sink,
         logos: Default::default(),
     });
-    tokio::spawn(async move {
+    let task = tokio::spawn(async move {
         loop {
             let (stream, _) = match listener.accept().await {
                 Ok(conn) => conn,
@@ -140,10 +156,105 @@ pub async fn start(user_agent: &str, sink: TitleSink) -> std::io::Result<ProxyIn
             });
         }
     });
-    Ok(ProxyInfo { base, token })
+    Ok((ProxyInfo { base, token }, task, proof))
+}
+
+/// A proxy that can be revived. iOS may take back the listening sockets of a suspended app
+/// (Apple TN2277); [`Proxy::ensure_alive`] then starts a new listener, possibly on another port
+/// and with a new token. Everyone who holds the address (web view, native player) has to be
+/// told about it.
+pub struct Proxy {
+    info: RwLock<ProxyInfo>,
+    /// What `/health` of the current listener answers; see [`Shared::proof`].
+    proof: RwLock<String>,
+    user_agent: String,
+    sink: TitleSink,
+    /// The accept task; the lock also keeps two revivals from running at once.
+    task: tokio::sync::Mutex<JoinHandle<()>>,
+}
+
+impl Proxy {
+    pub async fn start(user_agent: &str, sink: TitleSink) -> std::io::Result<Proxy> {
+        let (info, task, proof) = spawn_listener(user_agent, sink.clone()).await?;
+        Ok(Proxy {
+            info: RwLock::new(info),
+            proof: RwLock::new(proof),
+            user_agent: user_agent.to_owned(),
+            sink,
+            task: tokio::sync::Mutex::new(task),
+        })
+    }
+
+    /// Where the proxy listens now.
+    pub fn info(&self) -> ProxyInfo {
+        self.info
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Checks that our own listener still answers and starts a new one if not.
+    /// Returns the new address after a restart, `None` when nothing changed.
+    pub async fn ensure_alive(&self) -> std::io::Result<Option<ProxyInfo>> {
+        let mut task = self.task.lock().await;
+        if !task.is_finished() && self.answers().await {
+            return Ok(None);
+        }
+        task.abort();
+        let (info, fresh, proof) = spawn_listener(&self.user_agent, self.sink.clone()).await?;
+        *task = fresh;
+        *self.proof.write().unwrap_or_else(PoisonError::into_inner) = proof;
+        *self.info.write().unwrap_or_else(PoisonError::into_inner) = info.clone();
+        Ok(Some(info))
+    }
+}
+
+impl Proxy {
+    /// Asks the listener on our port for its proof (`/health`). A port that merely accepts
+    /// connections is not enough: after the system took the socket back, another program may
+    /// hold the port. Without the token the listener tells nothing.
+    async fn answers(&self) -> bool {
+        let info = self.info();
+        let expected = self
+            .proof
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let Ok(client) = reqwest::Client::builder()
+            .no_proxy()
+            .timeout(Duration::from_secs(2))
+            .build()
+        else {
+            return false;
+        };
+        let reply = async {
+            let res = client
+                .get(format!("{}/health?t={}", info.base, info.token))
+                .send()
+                .await
+                .ok()?;
+            if !res.status().is_success() {
+                return None;
+            }
+            res.text().await.ok()
+        }
+        .await;
+        reply.is_some_and(|text| tokens_match(&text, &expected))
+    }
 }
 
 type Body = BoxBody<Bytes, Infallible>;
+
+/// Compares tokens without stopping at the first differing byte, so response time does not
+/// reveal how much of a guess was right (other apps on a phone can reach the loopback port).
+/// Only the length may leak; it is fixed and public.
+fn tokens_match(given: &str, expected: &str) -> bool {
+    let (a, b) = (given.as_bytes(), expected.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    std::hint::black_box(a.iter().zip(b).fold(0u8, |diff, (x, y)| diff | (x ^ y))) == 0
+}
 
 fn plain(status: StatusCode, text: &'static str) -> Response<Body> {
     let mut res = Response::new(Full::new(Bytes::from_static(text.as_bytes())).boxed());
@@ -215,8 +326,18 @@ async fn route(shared: &Shared, req: Request<hyper::body::Incoming>) -> Response
                 .collect()
         })
         .unwrap_or_default();
-    if params.get("t") != Some(&shared.token) {
+    if !params
+        .get("t")
+        .is_some_and(|t| tokens_match(t, &shared.token))
+    {
         return plain(StatusCode::FORBIDDEN, "invalid token");
+    }
+    if req.uri().path() == "/health" {
+        let mut res = plain(StatusCode::OK, "");
+        *res.body_mut() = Full::new(Bytes::from(shared.proof.clone())).boxed();
+        res.headers_mut()
+            .insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        return res;
     }
     let Some(target) = params.get("u").and_then(|u| allowed_url(u)) else {
         return plain(StatusCode::BAD_REQUEST, "missing or unsupported url");
@@ -544,6 +665,18 @@ mod tests {
         assert!(events.lock().unwrap().is_empty());
     }
 
+    #[test]
+    fn compares_tokens_exactly() {
+        let token = "0123456789abcdef0123456789abcdef";
+        assert!(tokens_match(token, token));
+        assert!(!tokens_match("", token));
+        assert!(!tokens_match(&token[..31], token));
+        assert!(!tokens_match(&format!("{token}0"), token));
+        // A difference in the first and in the last byte are both found.
+        assert!(!tokens_match("x123456789abcdef0123456789abcdef", token));
+        assert!(!tokens_match("0123456789abcdef0123456789abcdex", token));
+    }
+
     #[tokio::test]
     async fn rejects_wrong_token_and_foreign_schemes() {
         let (sink, _) = collecting_sink();
@@ -589,5 +722,119 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), 404);
+    }
+
+    #[tokio::test]
+    async fn ensure_alive_leaves_a_healthy_listener_alone() {
+        let (sink, _) = collecting_sink();
+        let proxy = Proxy::start("test", sink).await.unwrap();
+        let before = proxy.info();
+        assert!(proxy.ensure_alive().await.unwrap().is_none());
+        assert_eq!(proxy.info().base, before.base);
+        assert_eq!(proxy.info().token, before.token);
+    }
+
+    #[tokio::test]
+    async fn ensure_alive_restarts_a_listener_the_system_took_back() {
+        let (sink, _) = collecting_sink();
+        let proxy = Proxy::start("test", sink).await.unwrap();
+        let old = proxy.info();
+        // iOS closes the socket of a suspended app; ending the accept task has the same effect.
+        {
+            let task = proxy.task.lock().await;
+            task.abort();
+            while !task.is_finished() {
+                tokio::task::yield_now().await;
+            }
+        }
+        // Give the runtime a moment to drop the listener together with the task.
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(
+            reqwest::get(proxied(&old, "/stream", "http://example.org/", &old.token))
+                .await
+                .is_err()
+        );
+
+        let fresh = proxy
+            .ensure_alive()
+            .await
+            .unwrap()
+            .expect("the proxy must have been restarted");
+        assert_eq!(fresh.base, proxy.info().base);
+        assert_ne!(fresh.token, old.token, "a restart brings a new token");
+        // The new address answers: a valid token with a foreign scheme is a 400, the old token a 403.
+        let res = reqwest::get(proxied(&fresh, "/stream", "file:///x", &fresh.token))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 400);
+        let res = reqwest::get(proxied(&fresh, "/stream", "file:///x", &old.token))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 403);
+        // And now it is healthy again.
+        assert!(proxy.ensure_alive().await.unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn health_answers_only_with_the_token() {
+        let (sink, _) = collecting_sink();
+        let proxy = Proxy::start("test", sink).await.unwrap();
+        let info = proxy.info();
+        let proof = proxy.proof.read().unwrap().clone();
+        let res = reqwest::get(format!("{}/health?t={}", info.base, info.token))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 200);
+        assert_eq!(res.text().await.unwrap(), proof);
+        for url in [
+            format!("{}/health", info.base),
+            format!("{}/health?t=wrong", info.base),
+        ] {
+            let res = reqwest::get(url).await.unwrap();
+            assert_eq!(res.status(), 403);
+            assert!(!res.text().await.unwrap().contains(&proof));
+        }
+    }
+
+    #[tokio::test]
+    async fn ensure_alive_restarts_when_a_foreign_listener_took_the_port() {
+        let (sink, _) = collecting_sink();
+        let proxy = Proxy::start("test", sink).await.unwrap();
+        let old = proxy.info();
+        {
+            let task = proxy.task.lock().await;
+            task.abort();
+            while !task.is_finished() {
+                tokio::task::yield_now().await;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        // Another program grabs the port and answers every request with 200 and some text.
+        let port: u16 = old.base.rsplit(':').next().unwrap().parse().unwrap();
+        let foreign = TcpListener::bind(("127.0.0.1", port))
+            .await
+            .expect("the port is free after the task ended");
+        let squatter = tokio::spawn(async move {
+            loop {
+                let Ok((mut conn, _)) = foreign.accept().await else {
+                    break;
+                };
+                tokio::spawn(async move {
+                    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+                    let mut buf = [0u8; 1024];
+                    let _ = conn.read(&mut buf).await;
+                    let _ = conn
+                        .write_all(
+                            b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
+                        )
+                        .await;
+                });
+            }
+        });
+        let fresh = proxy.ensure_alive().await.unwrap();
+        squatter.abort();
+        let fresh = fresh.expect("a foreign listener is not the proxy");
+        assert_ne!(fresh.base, old.base);
+        assert!(proxy.ensure_alive().await.unwrap().is_none());
     }
 }

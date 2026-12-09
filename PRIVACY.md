@@ -4,7 +4,19 @@ SysRadio does not collect, store or send personal data to the SysRadio project. 
 account, no analytics, no tracking and no advertising.
 
 Your favorites, history and settings are stored only on your device, in SysRadio's app data
-folder. Uninstalling SysRadio and deleting that folder removes them.
+folder, and on Android also in Android's own backup if you use it (see below). Uninstalling
+SysRadio and deleting that folder removes them.
+
+## Android backup
+
+On Android, SysRadio allows Android's own backup (Auto Backup) for exactly one file: the one
+that holds your favorites, history and settings (`sysradio.json`). Logs and caches are
+excluded. If backup is turned on in your device's settings, Android copies this file to the
+backup of your Google account and restores it when you reinstall SysRadio or move to a new
+device; with device-to-device transfer, the file goes directly to the new device. The backup is
+handled by Android and your Google account, not by the SysRadio project, which cannot read it.
+To stop it, turn off backup in the Android settings. Devices without Google services, such as
+Fire TV, may not back up at all.
 
 ## Connections SysRadio makes
 
@@ -15,18 +27,26 @@ your IP address.
 | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | [radio-browser.info](https://www.radio-browser.info) (station directory) | when you search, open filters or start SysRadio with favorites       | your search terms and filters; the IDs of stations you start, which the directory counts to rank popular stations |
 | The radio stations themselves                                            | when you play a station                                              | a normal request for the stream and the station's logo                                                            |
-| GitHub (`github.com`, `api.github.com`)                                  | on start and every six hours, and when you click "Check for updates" | a request for the latest version; when you update, the download                                                   |
+| GitHub (`github.com`, `api.github.com`)                                  | on start and every six hours, and when you click "Check for updates" | a request for the latest version (the release's `latest.json`); when you update, the download                     |
 | Stream addresses you add yourself                                        | when you add or play them                                            | a normal request for the stream                                                                                   |
 
 Automatic update checks can be turned off under Settings ("Check for updates automatically").
+The check is the same on every system. Where SysRadio does not install updates itself (deb and
+rpm packages, Android, iPhone), it only reads the version number and shows a notice; **View**
+opens the release page in your browser.
+
+Apart from the Android backup described above, the Linux, Android and iPhone versions make no
+other connections than these.
 
 The privacy policies of these services apply to them, not this document.
 
 ## Logs
 
 SysRadio writes a local log file for troubleshooting (on Windows in
-`%LOCALAPPDATA%\de.syssteve.sysradio\logs`, on macOS in `~/Library/Logs/de.syssteve.sysradio`).
-It stays on your device and is never sent anywhere.
+`%LOCALAPPDATA%\de.syssteve.sysradio\logs`, on macOS in `~/Library/Logs/de.syssteve.sysradio`,
+on Linux in `~/.local/share/de.syssteve.sysradio/logs`; on Android and iPhone inside the app's
+private storage). It stays on your device and is never sent anywhere, and it is not part of the
+Android backup.
 
 ## Contact
 

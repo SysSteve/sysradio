@@ -2,8 +2,19 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { open, startScene } from './helpers';
 
-/** Every view of the app in light and dark mode (WCAG 2.2 AA). New views are added here. */
-const VIEWS: { name: string; favorites?: string[]; prepare: (page: Page) => Promise<void> }[] = [
+/**
+ * Every view of the app in light and dark mode (WCAG 2.2 AA). New views are added here.
+ * `path` simulates another platform (`?simulate=phone|tv|wayland|notify`) at its `viewport`;
+ * `narrow: false` skips the 320 px check (TV).
+ */
+const VIEWS: {
+  name: string;
+  favorites?: string[];
+  path?: string;
+  viewport?: { width: number; height: number };
+  narrow?: boolean;
+  prepare: (page: Page) => Promise<void>;
+}[] = [
   { name: 'search (first start)', prepare: async () => {} },
   {
     name: 'search with filters open',
@@ -75,6 +86,99 @@ const VIEWS: { name: string; favorites?: string[]; prepare: (page: Page) => Prom
     },
   },
   {
+    name: 'phone: favourites, playing',
+    favorites: ['s1', 's2', 's7'],
+    path: '/?simulate=phone',
+    viewport: { width: 412, height: 915 },
+    prepare: async (page) => {
+      await page
+        .getByRole('button', { name: /abspielen$/ })
+        .first()
+        .click();
+      await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+    },
+  },
+  {
+    name: 'phone: narrow, sleep timer in reach',
+    favorites: ['s1', 's2'],
+    path: '/?simulate=phone',
+    viewport: { width: 320, height: 640 },
+    prepare: async (page) => {
+      await page
+        .getByRole('button', { name: /abspielen$/ })
+        .first()
+        .click();
+      await page.getByRole('button', { name: 'Schlaf-Timer' }).click();
+      await expect(page.getByRole('radio', { name: '30 Minuten' })).toBeVisible();
+    },
+  },
+  {
+    name: 'phone: settings',
+    path: '/?simulate=phone',
+    viewport: { width: 412, height: 915 },
+    prepare: async (page) => {
+      await page.getByRole('tab', { name: 'Einstellungen' }).click();
+    },
+  },
+  {
+    name: 'tv: favourites, playing',
+    favorites: ['s1', 's2', 's7'],
+    path: '/?simulate=tv',
+    viewport: { width: 960, height: 540 },
+    narrow: false,
+    prepare: async (page) => {
+      await page
+        .getByRole('button', { name: /abspielen$/ })
+        .first()
+        .click();
+      await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+    },
+  },
+  {
+    name: 'tv: settings',
+    path: '/?simulate=tv',
+    viewport: { width: 960, height: 540 },
+    narrow: false,
+    prepare: async (page) => {
+      await page.getByRole('tab', { name: 'Einstellungen' }).click();
+    },
+  },
+  {
+    name: 'tv: search, a result focused with the remote',
+    favorites: ['s1'],
+    path: '/?simulate=tv',
+    viewport: { width: 960, height: 540 },
+    narrow: false,
+    prepare: async (page) => {
+      await page.getByRole('tab', { name: 'Suchen' }).click();
+      await page.getByRole('searchbox').fill('Nachrichten');
+      await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: 'Nachrichten Probe 24 abspielen' }).focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(
+        page.getByRole('button', { name: 'Nachrichten Probe 24 zu Favoriten hinzufügen' }),
+      ).toBeFocused();
+    },
+  },
+  {
+    name: 'wayland: shortcut editor without the system-wide column',
+    path: '/?simulate=wayland',
+    prepare: async (page) => {
+      await page.getByRole('tab', { name: 'Einstellungen' }).click();
+      await page.getByRole('heading', { name: 'Tastenkürzel' }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    name: 'notify: update bar without installing',
+    path: '/?simulate=notify',
+    prepare: async (page) => {
+      await page.evaluate(() => localStorage.setItem('sysradio:fake-update', '9.9.9'));
+      await page.getByRole('tab', { name: 'Einstellungen' }).click();
+      await page.getByRole('button', { name: 'Nach Updates suchen' }).click();
+      await expect(page.getByText('Version 9.9.9 ist da.')).toBeVisible();
+    },
+  },
+  {
     name: 'settings, recording a shortcut',
     prepare: async (page) => {
       await page.getByRole('tab', { name: 'Einstellungen' }).click();
@@ -91,13 +195,15 @@ for (const scheme of ['light', 'dark'] as const) {
   for (const view of VIEWS)
     test(`accessible: ${view.name} (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await open(page, view.favorites);
+      if (view.viewport) await page.setViewportSize(view.viewport);
+      await open(page, view.favorites, {}, view.path);
       await view.prepare(page);
       const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
       expect(
         results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`),
       ).toEqual([]);
       // No sideways scrolling at the narrowest window width.
+      if (view.narrow === false) return;
       await page.setViewportSize({ width: 320, height: 600 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         320,
@@ -201,3 +307,25 @@ for (const scheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`accessible: WebView too old (${scheme})`, async ({ browser }) => {
+    const context = await browser.newContext({
+      locale: 'de-DE',
+      colorScheme: scheme,
+      userAgent:
+        'Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/98.0.4758.101 Mobile Safari/537.36',
+    });
+    const page = await context.newPage();
+    await open(page);
+    await expect(page.getByRole('button', { name: 'Trotzdem öffnen' })).toBeFocused();
+    const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    expect(
+      results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`),
+    ).toEqual([]);
+    await page.setViewportSize({ width: 320, height: 600 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+    await context.close();
+  });

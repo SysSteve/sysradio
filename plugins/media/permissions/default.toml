@@ -1,0 +1,18 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Everything the SysRadio web view needs from the native media player (not `configure` and `title`, which only the Rust shell calls)."
+permissions = [
+  "allow-play",
+  "allow-stop",
+  "allow-set-volume",
+  "allow-set-queue",
+  "allow-set-sleep-timer",
+  "allow-set-eq",
+  "allow-set-spectrum",
+  "allow-get-state",
+  "allow-device-info",
+  "allow-move-to-back",
+  "allow-register-listener",
+  "allow-remove-listener",
+]

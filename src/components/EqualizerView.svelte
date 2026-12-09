@@ -164,6 +164,11 @@
     width: 40px;
   }
 
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .delete {
+    width: var(--size-touch);
+    height: var(--size-touch);
+  }
+
   .bands {
     display: grid;
     grid-template-columns: repeat(10, minmax(0, 1fr));
@@ -201,6 +206,11 @@
     background: transparent;
     appearance: none;
     cursor: pointer;
+  }
+
+  /* Touch: the whole column takes the finger (ten bands leave no room for 44 px each). */
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .band input {
+    width: 100%;
   }
 
   .band input::-webkit-slider-runnable-track {

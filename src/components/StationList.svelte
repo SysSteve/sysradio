@@ -215,8 +215,16 @@
     transition: background-color 0.15s ease;
   }
 
-  .row:hover {
-    background: var(--surface-2);
+  @media (hover: none) {
+    .row:not(.current):has(> .main:active) {
+      background: var(--surface-2);
+    }
+  }
+
+  @media (hover: hover) {
+    .row:hover {
+      background: var(--surface-2);
+    }
   }
 
   .row.current {
@@ -264,9 +272,15 @@
     touch-action: none;
   }
 
-  .grip:hover {
-    color: var(--text);
-    background: var(--surface-2);
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .grip {
+    width: var(--size-touch);
+  }
+
+  @media (hover: hover) {
+    .grip:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
   }
 
   .main {
@@ -327,9 +341,29 @@
     padding-inline-end: var(--space-1);
   }
 
+  /* Narrow window on the desktop only: phones keep 44 px targets. */
   @media (max-width: 379px) {
-    .actions .icon-btn {
+    :global(:root:not([data-form='phone'], [data-form='tv'])) .actions .icon-btn {
       width: 30px;
     }
+  }
+
+  /*
+   * Narrow phones: the name needs the room more than the drag handle does. The arrow buttons
+   * still move a favourite, and they also work with TalkBack.
+   */
+  @media (max-width: 359px) {
+    :global(:root[data-form='phone']) .grip {
+      display: none;
+    }
+  }
+
+  /* TV: a remote cannot drag; the arrow buttons move a favourite. */
+  :global(:root[data-form='tv']) .grip {
+    display: none;
+  }
+
+  :global(:root[data-form='tv']) .row:not(.current):has(> .main:focus-visible) {
+    background: var(--surface-2);
   }
 </style>

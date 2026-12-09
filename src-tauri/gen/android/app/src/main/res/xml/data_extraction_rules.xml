@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: cloud backup and device transfer carry only the settings and
+     favorites store. Everything else (logs, caches) stays out. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="root" path="sysradio.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="root" path="sysradio.json" />
+    </device-transfer>
+</data-extraction-rules>

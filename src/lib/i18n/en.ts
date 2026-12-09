@@ -178,6 +178,8 @@ export const en: Messages = {
     'December 1 to January 6: snow, a Christmas tree and a little winter scene in place of the spectrum.',
   'settings.autostart': 'Start when you sign in (in the notification area)',
   'settings.closeToTray': 'Close button minimizes to the notification area',
+  'settings.closeToTrayGnome':
+    'On GNOME, the icon only shows in the notification area with the AppIndicator extension. Without the icon, start SysRadio again to bring the window back.',
   'settings.resume': 'Play the last station on startup',
   'settings.alwaysOnTop': 'Keep window on top',
   'settings.visualizer': 'Animated spectrum in the player',
@@ -201,6 +203,8 @@ export const en: Messages = {
   'update.available': (version) => `Version ${version} is available.`,
   'update.install': 'Update now',
   'update.later': 'Later',
+  'update.availableNotify': (version) => `Version ${version} is out.`,
+  'update.view': 'View',
   'update.notes': 'What’s new?',
   'update.close': 'Close notice',
   'update.skip': 'Skip this version',
@@ -223,6 +227,8 @@ export const en: Messages = {
   'shortcuts.globalHintMac':
     'System-wide shortcuts also work while SysRadio is in the background or in the menu bar. They need ⌃ Control, ⌥ Option or ⌘ Command.',
   'shortcuts.mediaKeys': 'The media keys on your keyboard always work.',
+  'shortcuts.waylandHint':
+    'These shortcuts work while SysRadio is in the foreground. On Wayland, you set up system-wide shortcuts in your desktop’s system settings.',
   'shortcuts.none': 'None',
   'shortcuts.record': 'Press keys…',
   'shortcuts.recordHint':
@@ -263,4 +269,9 @@ export const en: Messages = {
   'tray.quit': 'Quit',
   'tray.idle': 'SysRadio – no station',
   'tray.miniOff': 'Full window',
+
+  'webview.title': 'The WebView on this device is too old',
+  'webview.text': (version) =>
+    `This device runs version ${version}, and SysRadio needs 105 or later. Update “Android System WebView” in the Play Store or install your device’s system updates. Until then, parts of the app may look wrong.`,
+  'webview.continue': 'Open anyway',
 };

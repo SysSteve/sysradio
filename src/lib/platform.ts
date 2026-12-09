@@ -1,4 +1,6 @@
+import type { NativeMedia } from './native-media';
 import type { AudioLike } from './player.svelte';
+import type { Update } from '@tauri-apps/plugin-updater';
 import { sampleFacets, sampleStations } from './samples';
 import type {
   Facet,
@@ -12,11 +14,140 @@ import type {
   TrayState,
   UpdateInfo,
 } from './types';
+import { isNewerVersion } from './version';
 
 /** A system-wide shortcut to register. */
 export interface GlobalShortcut {
   id: string;
   accelerator: string;
+}
+
+/** What this device and build can do; the UI shows only what is available. */
+export interface Capabilities {
+  form: 'desktop' | 'phone' | 'tv';
+  tray: boolean;
+  /** Initial value of "close to tray" (Linux: off, many desktops have no tray). */
+  closeToTrayDefault: boolean;
+  miniWindow: boolean;
+  alwaysOnTop: boolean;
+  autostart: boolean;
+  /** `wayland`: the compositor does not allow system-wide shortcuts, point to system settings. */
+  globalShortcuts: 'yes' | 'no' | 'wayland';
+  /** The shortcut editor needs a hardware keyboard. */
+  keyboardShortcuts: boolean;
+  /** `notify`: only tell about a new version (deb, rpm, mobile); `install`: download and restart. */
+  updates: 'install' | 'notify';
+  equalizer: boolean;
+  spectrum: boolean;
+  /** `web`: the UI feeds the Media Session API; `native`: a native player does. */
+  mediaControls: 'web' | 'native';
+}
+
+/** The full desktop feature set (Windows, macOS, a plain browser). */
+export const DESKTOP_CAPABILITIES: Capabilities = {
+  form: 'desktop',
+  tray: true,
+  closeToTrayDefault: true,
+  miniWindow: true,
+  alwaysOnTop: true,
+  autostart: true,
+  globalShortcuts: 'yes',
+  keyboardShortcuts: true,
+  updates: 'install',
+  equalizer: true,
+  spectrum: true,
+  mediaControls: 'web',
+};
+
+/** Phone or TV: none of the desktop window features. */
+const MOBILE_CAPABILITIES: Capabilities = {
+  ...DESKTOP_CAPABILITIES,
+  tray: false,
+  closeToTrayDefault: false,
+  miniWindow: false,
+  alwaysOnTop: false,
+  autostart: false,
+  globalShortcuts: 'no',
+  keyboardShortcuts: false,
+  updates: 'notify',
+};
+
+/** `?simulate=phone|tv|wayland|notify` in the browser variant; anything else changes nothing. */
+export function simulatedCapabilities(search: string): Capabilities {
+  switch (new URLSearchParams(search).get('simulate')) {
+    case 'phone':
+      return { ...MOBILE_CAPABILITIES, form: 'phone' };
+    case 'tv':
+      return { ...MOBILE_CAPABILITIES, form: 'tv' };
+    case 'wayland':
+      return { ...DESKTOP_CAPABILITIES, globalShortcuts: 'wayland' };
+    case 'notify':
+      return { ...DESKTOP_CAPABILITIES, updates: 'notify' };
+    default:
+      return DESKTOP_CAPABILITIES;
+  }
+}
+
+export type OsFamily = 'windows' | 'macos' | 'linux' | 'android' | 'ios';
+
+/**
+ * The hardware back button for the page (Android). With the native player it comes as the media
+ * plugin's `back` event: Tauri's own event (`onBackButtonPress`) reaches the page only in the
+ * first activity of the process, not in one Android builds anew (density or font changes, after
+ * it destroyed the first one). Without the plugin, Tauri's event; elsewhere there is none.
+ */
+export function backButton(
+  os: OsFamily,
+  native: NativeMedia | null,
+  tauriBack: (handler: () => void) => Promise<() => void>,
+): (handler: () => void) => Promise<() => void> {
+  if (os !== 'android') return async () => () => {};
+  if (native) return (handler) => native.onBack(handler);
+  return tauriBack;
+}
+
+export function osFamily(userAgent: string): OsFamily {
+  if (/Android/i.test(userAgent)) return 'android';
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return 'ios';
+  if (/Windows/i.test(userAgent)) return 'windows';
+  if (/Mac/i.test(userAgent)) return 'macos';
+  return 'linux';
+}
+
+/** Capabilities of the real app from the OS, the bundle type and the shell's `platform_info`. */
+export function tauriCapabilities(input: {
+  os: OsFamily;
+  /** `getBundleType()`; null when it could not be read (development build). */
+  bundle: string | null;
+  wayland: boolean;
+  /** Linux: the shell offers the media keys and widget itself (WebKitGTK without its own player). */
+  nativeMediaControls?: boolean;
+  /** Set by the native media plugin on mobile (Fire TV, Android TV). */
+  tv?: boolean;
+}): Capabilities {
+  const { os, bundle, wayland } = input;
+  if (os === 'android' || os === 'ios') {
+    // The native player (Android: Media3, iOS: AVPlayer) owns the media controls. On Android
+    // it also carries equalizer and spectrum as an audio stage; iOS has neither for now.
+    const effects = os === 'android';
+    return {
+      ...MOBILE_CAPABILITIES,
+      form: input.tv ? 'tv' : 'phone',
+      equalizer: effects,
+      spectrum: effects,
+      mediaControls: 'native',
+    };
+  }
+  const packaged = bundle === 'deb' || bundle === 'rpm' || bundle === 'pacman';
+  // Linux without a readable bundle type (running from the source tree) cannot install either.
+  const notify = packaged || (os === 'linux' && bundle === null);
+  return {
+    ...DESKTOP_CAPABILITIES,
+    closeToTrayDefault: os !== 'linux',
+    globalShortcuts: os === 'linux' && wayland ? 'wayland' : 'yes',
+    updates: notify ? 'notify' : 'install',
+    mediaControls: os === 'linux' && input.nativeMediaControls ? 'native' : 'web',
+  };
 }
 
 /**
@@ -27,6 +158,11 @@ export interface GlobalShortcut {
 export interface Platform {
   kind: 'tauri' | 'browser';
   isMac: boolean;
+  capabilities: Capabilities;
+  /** Native player of the mobile shell (Android, iOS); null where the web view plays. */
+  native: NativeMedia | null;
+  /** Hardware back button (Android); a no-op elsewhere. Returns the unsubscribe function. */
+  onBack(handler: () => void): Promise<() => void>;
   /** Playable URL for a plain stream; `session` tags the "now playing" events. */
   streamUrl(url: string, session: string): string;
   /** Proxied URL of an HLS playlist. */
@@ -110,14 +246,42 @@ export async function tauriPlatform(): Promise<Platform> {
   const { invoke } = await import('@tauri-apps/api/core');
   const { listen, emitTo } = await import('@tauri-apps/api/event');
   const { getCurrentWindow } = await import('@tauri-apps/api/window');
-  const { getVersion } = await import('@tauri-apps/api/app');
+  const { getVersion, getBundleType, onBackButtonPress } = await import('@tauri-apps/api/app');
   const { load } = await import('@tauri-apps/plugin-store');
-  const autostart = await import('@tauri-apps/plugin-autostart');
-  const shortcuts = await import('@tauri-apps/plugin-global-shortcut');
   const opener = await import('@tauri-apps/plugin-opener');
-  const updater = await import('@tauri-apps/plugin-updater');
-  const processPlugin = await import('@tauri-apps/plugin-process');
-  let pendingUpdate: Awaited<ReturnType<typeof updater.check>> = null;
+  const os = osFamily(navigator.userAgent);
+  const bundle = await getBundleType().then(
+    (type) => String(type),
+    () => null,
+  );
+  const info =
+    os === 'linux'
+      ? await invoke<{ wayland: boolean; nativeMediaControls: boolean }>('platform_info').catch(
+          () => null,
+        )
+      : null;
+  // The native player exists on Android and iOS (the plugin answers `deviceInfo`: TV or not).
+  // Without an answer the web view plays itself (foreground only) instead of showing a dead player.
+  let native =
+    os === 'android' || os === 'ios'
+      ? (await import('./native-media-tauri')).tauriNativeMedia()
+      : null;
+  const device = native ? await native.deviceInfo().catch(() => null) : null;
+  if (native && !device) native = null;
+  const capabilities = tauriCapabilities({
+    os,
+    bundle,
+    wayland: info?.wayland ?? false,
+    nativeMediaControls: info?.nativeMediaControls ?? false,
+    tv: device?.tv ?? false,
+  });
+  // Desktop-only plugins are loaded where the capability exists (the mobile shell does not
+  // even register them).
+  const loadAutostart = () => import('@tauri-apps/plugin-autostart');
+  const loadShortcuts = () => import('@tauri-apps/plugin-global-shortcut');
+  const loadUpdater = () => import('@tauri-apps/plugin-updater');
+  const loadProcess = () => import('@tauri-apps/plugin-process');
+  let pendingUpdate: Update | null = null;
 
   // The shell answers as soon as it is up; retry briefly in case the window was faster.
   let proxy: { base: string; token: string } | null = null;
@@ -129,7 +293,12 @@ export async function tauriPlatform(): Promise<Platform> {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
-  const { base, token } = proxy;
+  // iOS may take the proxy's socket back while the app is suspended; the shell then starts it
+  // again, usually on another port and always with a new token, and says so.
+  let { base, token } = proxy;
+  void listen<{ base: string; token: string }>('proxy-changed', (e) => {
+    ({ base, token } = e.payload);
+  });
   const store = await load('sysradio.json', { defaults: {}, autoSave: 300 });
   const win = getCurrentWindow();
   const listenTo = <T>(event: string, handler: (payload: T) => void) =>
@@ -138,6 +307,12 @@ export async function tauriPlatform(): Promise<Platform> {
   return {
     kind: 'tauri',
     isMac,
+    capabilities,
+    native,
+    onBack: backButton(os, native, async (handler) => {
+      const listener = await onBackButtonPress(handler);
+      return () => void listener.unregister();
+    }),
     streamUrl: (url, session) => proxied(base, token, '/stream', { u: url, s: session }),
     hlsUrl: (url) => proxied(base, token, '/hls', { u: url }),
     attachHls,
@@ -155,12 +330,17 @@ export async function tauriPlatform(): Promise<Platform> {
     onTrayAction: (handler) => listenTo('tray-action', handler),
     updateTray: (tray) => invoke('update_tray', { tray }),
     setCloseToTray: (enabled) => invoke('set_close_to_tray', { enabled }),
-    setAlwaysOnTop: (enabled) => win.setAlwaysOnTop(enabled),
+    setAlwaysOnTop: async (enabled) => {
+      if (capabilities.alwaysOnTop) await win.setAlwaysOnTop(enabled);
+    },
     showUi: (mini) => invoke('show_ui', { mini }),
     setMiniMode: (enabled) => invoke('set_mini_mode', { enabled }),
     hideWindow: () => invoke('hide_window'),
     showWindow: () => invoke('show_current_window'),
     async setGlobalShortcuts(list, handler) {
+      // Not available (mobile) or not allowed by the compositor (Wayland): all of them fail.
+      if (capabilities.globalShortcuts !== 'yes') return list.map(({ id }) => id);
+      const shortcuts = await loadShortcuts();
       await shortcuts.unregisterAll().catch(() => {});
       const failed: string[] = [];
       for (const { id, accelerator } of list) {
@@ -174,12 +354,21 @@ export async function tauriPlatform(): Promise<Platform> {
       }
       return failed;
     },
-    getAutostart: () => autostart.isEnabled(),
-    setAutostart: (enabled) => (enabled ? autostart.enable() : autostart.disable()),
+    getAutostart: async () =>
+      capabilities.autostart ? (await loadAutostart()).isEnabled() : false,
+    async setAutostart(enabled) {
+      if (!capabilities.autostart) return;
+      const autostart = await loadAutostart();
+      await (enabled ? autostart.enable() : autostart.disable());
+    },
     version: () => getVersion(),
     openUrl: (url) => opener.openUrl(url),
     async checkUpdate() {
-      pendingUpdate = await updater.check();
+      if (capabilities.updates === 'notify') {
+        const release = await invoke<UpdateInfo>('latest_release');
+        return isNewerVersion(release.version, await getVersion()) ? release : null;
+      }
+      pendingUpdate = await (await loadUpdater()).check();
       return pendingUpdate
         ? { version: pendingUpdate.version, notes: pendingUpdate.body ?? '' }
         : null;
@@ -196,7 +385,7 @@ export async function tauriPlatform(): Promise<Platform> {
         } else onProgress(1);
       });
       // Windows: the installer has already closed SysRadio and starts it again itself.
-      await processPlugin.relaunch();
+      await (await loadProcess()).relaunch();
     },
     sendSnapshot: (snapshot) => void emitTo('mini', 'player-snapshot', snapshot).catch(() => {}),
     sendSpectrum: (levels) => void emitTo('mini', 'player-spectrum', levels).catch(() => {}),
@@ -252,7 +441,7 @@ function sampleWav(seconds = 60, rate = 22050): string {
   return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
 }
 
-export function browserPlatform(): Platform {
+export function browserPlatform(search = window.location.search): Platform {
   const nowPlaying = new Set<(e: NowPlayingEvent) => void>();
   // Main window and floating player talk through a BroadcastChannel (two tabs in tests).
   const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('sysradio') : null;
@@ -281,9 +470,21 @@ export function browserPlatform(): Platform {
     }, 300);
     return sample;
   };
+  const capabilities = simulatedCapabilities(search);
   return {
     kind: 'browser',
     isMac,
+    capabilities,
+    native: null,
+    // A simulated phone or TV takes Esc for its back button (what a remote's Back sends).
+    async onBack(handler) {
+      if (capabilities.form === 'desktop') return () => {};
+      const listener = (e: KeyboardEvent) => {
+        if (e.key === 'Escape' && !e.defaultPrevented) handler();
+      };
+      window.addEventListener('keydown', listener);
+      return () => window.removeEventListener('keydown', listener);
+    },
     streamUrl: (_url, session) => playSample(session),
     hlsUrl: (url) => url,
     async attachHls(audio) {

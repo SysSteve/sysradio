@@ -178,6 +178,8 @@ export const de = {
     'Vom 1. Dezember bis 6. Januar: Schnee, Christbaum und eine kleine Winterlandschaft statt des Spektrums.',
   'settings.autostart': 'Beim Anmelden starten (im Infobereich)',
   'settings.closeToTray': 'Schließen-Knopf minimiert in den Infobereich',
+  'settings.closeToTrayGnome':
+    'Unter GNOME erscheint das Symbol im Infobereich nur mit der Erweiterung AppIndicator. Ohne Symbol holst du SysRadio mit einem zweiten Start zurück.',
   'settings.resume': 'Beim Start den letzten Sender abspielen',
   'settings.alwaysOnTop': 'Fenster immer im Vordergrund',
   'settings.visualizer': 'Animiertes Spektrum im Player',
@@ -201,6 +203,8 @@ export const de = {
   'update.available': (version: string) => `Version ${version} ist verfügbar.`,
   'update.install': 'Jetzt aktualisieren',
   'update.later': 'Später',
+  'update.availableNotify': (version: string) => `Version ${version} ist da.`,
+  'update.view': 'Ansehen',
   'update.notes': 'Was ist neu?',
   'update.close': 'Hinweis schließen',
   'update.skip': 'Diese Version überspringen',
@@ -223,6 +227,8 @@ export const de = {
   'shortcuts.globalHintMac':
     'Systemweite Kürzel funktionieren auch, wenn SysRadio im Hintergrund oder in der Menüleiste ist. Sie brauchen ⌃ Control, ⌥ Option oder ⌘ Befehl.',
   'shortcuts.mediaKeys': 'Die Medientasten deiner Tastatur funktionieren immer.',
+  'shortcuts.waylandHint':
+    'Diese Kürzel gelten, solange SysRadio im Vordergrund ist. Systemweite Kürzel legst du unter Wayland in den Systemeinstellungen deines Desktops an.',
   'shortcuts.none': 'Keins',
   'shortcuts.record': 'Taste drücken …',
   'shortcuts.recordHint':
@@ -264,6 +270,11 @@ export const de = {
   'tray.quit': 'Beenden',
   'tray.idle': 'SysRadio – kein Sender',
   'tray.miniOff': 'Volles Fenster',
+
+  'webview.title': 'Die WebView auf diesem Gerät ist zu alt',
+  'webview.text': (version: number) =>
+    `Hier läuft Version ${version}, SysRadio braucht 105 oder neuer. Aktualisiere „Android System WebView“ im Play Store oder spiel die Systemupdates deines Geräts ein. Bis dahin kann die Oberfläche fehlerhaft aussehen.`,
+  'webview.continue': 'Trotzdem öffnen',
 } as const;
 
 type Widen<T> = T extends (...args: infer A) => string ? (...args: A) => string : string;

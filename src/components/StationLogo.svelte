@@ -36,8 +36,9 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: var(--size);
-    height: var(--size);
+    /* A parent may set --logo-size (the TV player's large logo). */
+    width: var(--logo-size, var(--size));
+    height: var(--logo-size, var(--size));
     overflow: hidden;
     border-radius: var(--radius-md);
     background: var(--brand-soft);

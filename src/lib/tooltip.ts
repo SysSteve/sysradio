@@ -3,7 +3,9 @@
  * Shows on hover (after a short delay) and on keyboard focus. Meets WCAG 1.4.13: Esc closes
  * it, the pointer can move onto it without it vanishing, and it stays until the pointer or
  * focus leaves. It repeats the control's accessible name, so it is hidden from screen
- * readers (shortcuts are announced through `aria-keyshortcuts` on the control).
+ * readers (shortcuts are announced through `aria-keyshortcuts` on the control). Touch screens
+ * (`hover: none`), phones and TVs get no tooltips: nothing may depend on them, and on a TV the
+ * focus moves with the remote, where a tip popping up at every step would only be in the way.
  */
 export interface TooltipOptions {
   text: string;
@@ -11,7 +13,13 @@ export interface TooltipOptions {
 }
 
 const SHOW_DELAY = 450;
+
 const HIDE_DELAY = 120;
+
+const noHover = () =>
+  document.documentElement.dataset.form === 'tv' ||
+  document.documentElement.dataset.form === 'phone' ||
+  (typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches);
 
 export function tooltip(node: HTMLElement, options: TooltipOptions) {
   let current = options;
@@ -46,7 +54,7 @@ export function tooltip(node: HTMLElement, options: TooltipOptions) {
 
   function show() {
     clearTimeout(hideTimer);
-    if (tip || !current.text) return;
+    if (tip || !current.text || noHover()) return;
     tip = document.createElement('div');
     tip.className = 'tooltip';
     tip.setAttribute('aria-hidden', 'true');

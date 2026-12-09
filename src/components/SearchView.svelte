@@ -128,6 +128,7 @@
       id="search-name"
       class="input"
       type="search"
+      enterkeyhint="search"
       autocomplete="off"
       spellcheck="false"
       placeholder={t('search.placeholder')}
@@ -270,7 +271,24 @@
     font-size: var(--font-size-sm);
   }
 
-  .chip:hover {
+  :global(:root:is([data-form='phone'], [data-form='tv'])) :is(.chip, .filters summary) {
+    min-height: var(--size-touch);
+  }
+
+  @media (hover: none) {
+    .chip:active:not([aria-pressed='true']) {
+      background: var(--surface-2);
+    }
+  }
+
+  @media (hover: hover) {
+    .chip:hover {
+      background: var(--surface-2);
+    }
+  }
+
+  :global(:root[data-form='tv'])
+    :is(.chip:not([aria-pressed='true']), .filters summary):focus-visible {
     background: var(--surface-2);
   }
 

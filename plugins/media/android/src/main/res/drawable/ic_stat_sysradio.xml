@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Small icon of the media notification and the status bar: the station dot with two waves from
+  the app icon, as a white silhouette (the system tints it). brand/icon.svg units, fitted into
+  the 20 dp live area of a 24 dp status bar icon.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.03876"
+        android:scaleY="0.03876"
+        android:translateX="-7.845"
+        android:translateY="-7.845">
+        <path
+            android:pathData="M384,384a180,180 0,0 0,0 256M640,384a180,180 0,0 1,0 256M286,286a320,320 0,0 0,0 452M738,286a320,320 0,0 1,0 452"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="64"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M440,512a72,72 0,1 0,144 0a72,72 0,1 0,-144 0z" />
+    </group>
+</vector>

@@ -4,6 +4,7 @@ pub mod directory;
 pub mod hls;
 pub mod icy;
 pub mod proxy;
+pub mod release;
 pub mod resolve;
 
 /// Installs the TLS crypto provider (ring). Call once at startup, before any request.

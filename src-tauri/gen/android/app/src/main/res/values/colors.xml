@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colours for the native shell, taken from brand/tokens.json (keep in step with it). -->
+<resources>
+    <!-- color.light.brand: app icon background. -->
+    <color name="brand">#FF4A36CC</color>
+    <!--
+      Navigation bar scrim for three-button navigation before Android 10 (later versions draw
+      their own): color.light.bg and color.dark.bg, as Android's default scrim opacities.
+    -->
+    <color name="nav_scrim_light">#E6F6F6F9</color>
+    <color name="nav_scrim_dark">#80111115</color>
+    <!--
+      Start-up background (window and web view until the page paints): color.light.hero-1 and,
+      in values-night, color.dark.hero-1, the dark end of the player's gradient.
+    -->
+    <color name="boot_background">#FF1B1060</color>
+</resources>

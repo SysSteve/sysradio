@@ -3,9 +3,13 @@
   import X from '@lucide/svelte/icons/x';
   import type { AppState } from '../lib/app.svelte';
 
-  /** Update bar at the bottom of the window: always visible, can be closed or the version skipped. */
+  /**
+   * Update bar at the bottom of the window: always visible, can be closed or the version skipped.
+   * Where SysRadio cannot install itself (deb, rpm, mobile) it only points to the release page.
+   */
   let { app }: { app: AppState } = $props();
   const t = $derived(app.t);
+  const notifyOnly = $derived(app.platform.capabilities.updates === 'notify');
   const status = $derived(app.updateStatus);
   const shown = $derived(
     !!app.update &&
@@ -19,7 +23,7 @@
 </script>
 
 {#if shown && app.update}
-  <section class="update" aria-label={t('update.label')}>
+  <section class="update" class:notify={notifyOnly} aria-label={t('update.label')}>
     <Download size={18} aria-hidden="true" />
     <div class="body">
       <p class="title" role="status">
@@ -29,6 +33,8 @@
           {t('update.installing')}
         {:else if status === 'failed'}
           {t('update.failed')}
+        {:else if notifyOnly}
+          {t('update.availableNotify', app.update.version)}
         {:else}
           {t('update.available', app.update.version)}
         {/if}
@@ -36,7 +42,19 @@
       {#if status === 'downloading'}
         <div class="bar" aria-hidden="true"><span style:width="{percent ?? 30}%"></span></div>
       {/if}
-      {#if !busy}
+      {#if notifyOnly}
+        <div class="actions">
+          <button
+            class="btn btn-primary small"
+            onclick={() =>
+              app.update && app.platform.openUrl(app.releaseNotesUrl(app.update.version))}
+            >{t('update.view')}</button
+          >
+          <button class="btn-link" onclick={() => (app.updateDismissed = true)}
+            >{t('update.later')}</button
+          >
+        </div>
+      {:else if !busy}
         <div class="actions">
           <button class="btn btn-primary small" onclick={() => app.installUpdate()}
             >{t('update.install')}</button
@@ -51,7 +69,7 @@
         </div>
       {/if}
     </div>
-    {#if !busy}
+    {#if !busy && !notifyOnly}
       <button
         class="icon-btn close"
         aria-label={t('update.close')}
@@ -102,6 +120,15 @@
   .small {
     min-height: 32px;
     padding: 0 var(--space-3);
+  }
+
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .small {
+    min-height: var(--size-touch);
+  }
+
+  /* Without the close button the text keeps the same distance on both sides. */
+  .update.notify {
+    padding-inline-end: var(--space-3);
   }
 
   .close {

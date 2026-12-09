@@ -8,14 +8,16 @@
 
   let { app }: { app: AppState } = $props();
   const t = $derived(app.t);
+  const caps = $derived(app.platform.capabilities);
 
   let autostart = $state(false);
   let version = $state('');
   $effect(() => {
-    app.platform.getAutostart().then(
-      (v) => (autostart = v),
-      () => {},
-    );
+    if (caps.autostart)
+      app.platform.getAutostart().then(
+        (v) => (autostart = v),
+        () => {},
+      );
     app.platform.version().then(
       (v) => (version = v),
       () => {},
@@ -43,59 +45,75 @@
     }
   }
 
-  const toggles = $derived<
-    { id: string; label: string; hint?: string; checked: boolean; set: (v: boolean) => void }[]
-  >([
-    {
-      id: 'autostart',
-      label: t('settings.autostart'),
-      checked: autostart,
-      set: (v: boolean) => setAutostart(v),
-    },
-    {
-      id: 'close-to-tray',
-      label: t('settings.closeToTray'),
-      checked: app.settings.closeToTray,
-      set: (v: boolean) => app.setCloseToTray(v),
-    },
-    {
-      id: 'resume',
-      label: t('settings.resume'),
-      checked: app.settings.resumeOnStart,
-      set: (v: boolean) => (app.settings.resumeOnStart = v),
-    },
-    {
-      id: 'on-top',
-      label: t('settings.alwaysOnTop'),
-      checked: app.settings.alwaysOnTop,
-      set: (v: boolean) => app.setAlwaysOnTop(v),
-    },
-    {
-      id: 'visualizer',
-      label: t('settings.visualizer'),
-      checked: app.settings.visualizer,
-      set: (v: boolean) => (app.settings.visualizer = v),
-    },
-    {
-      id: 'festive',
-      label: t('settings.festive'),
-      hint: t('settings.festiveHint'),
-      checked: app.settings.festive === 'auto',
-      set: (v: boolean) => (app.settings.festive = v ? 'auto' : 'off'),
-    },
-    {
-      id: 'auto-update',
-      label: t('settings.autoUpdate'),
-      checked: app.settings.autoUpdate,
-      set: (v: boolean) => (app.settings.autoUpdate = v),
-    },
-    {
-      id: 'announce',
-      label: t('settings.announce'),
-      checked: app.settings.announceTitles,
-      set: (v: boolean) => (app.settings.announceTitles = v),
-    },
-  ]);
+  /** Only what this device can do (`available: false` drops the switch). */
+  const toggles = $derived(
+    (
+      [
+        {
+          id: 'autostart',
+          label: t('settings.autostart'),
+          available: caps.autostart,
+          checked: autostart,
+          set: (v: boolean) => setAutostart(v),
+        },
+        {
+          id: 'close-to-tray',
+          label: t('settings.closeToTray'),
+          // Linux: the tray icon needs an extension on GNOME; say how to get the window back.
+          hint: caps.closeToTrayDefault ? undefined : t('settings.closeToTrayGnome'),
+          available: caps.tray,
+          checked: app.settings.closeToTray,
+          set: (v: boolean) => app.setCloseToTray(v),
+        },
+        {
+          id: 'resume',
+          label: t('settings.resume'),
+          checked: app.settings.resumeOnStart,
+          set: (v: boolean) => (app.settings.resumeOnStart = v),
+        },
+        {
+          id: 'on-top',
+          label: t('settings.alwaysOnTop'),
+          available: caps.alwaysOnTop,
+          checked: app.settings.alwaysOnTop,
+          set: (v: boolean) => app.setAlwaysOnTop(v),
+        },
+        {
+          id: 'visualizer',
+          label: t('settings.visualizer'),
+          available: caps.spectrum,
+          checked: app.settings.visualizer,
+          set: (v: boolean) => (app.settings.visualizer = v),
+        },
+        {
+          id: 'festive',
+          label: t('settings.festive'),
+          hint: t('settings.festiveHint'),
+          checked: app.settings.festive === 'auto',
+          set: (v: boolean) => (app.settings.festive = v ? 'auto' : 'off'),
+        },
+        {
+          id: 'auto-update',
+          label: t('settings.autoUpdate'),
+          checked: app.settings.autoUpdate,
+          set: (v: boolean) => (app.settings.autoUpdate = v),
+        },
+        {
+          id: 'announce',
+          label: t('settings.announce'),
+          checked: app.settings.announceTitles,
+          set: (v: boolean) => (app.settings.announceTitles = v),
+        },
+      ] as {
+        id: string;
+        label: string;
+        hint?: string;
+        available?: boolean;
+        checked: boolean;
+        set: (v: boolean) => void;
+      }[]
+    ).filter((toggle) => toggle.available !== false),
+  );
 </script>
 
 <div class="settings">
@@ -137,7 +155,9 @@
     </ul>
   </section>
 
-  <ShortcutEditor {app} />
+  {#if caps.keyboardShortcuts}
+    <ShortcutEditor {app} />
+  {/if}
 
   <section aria-labelledby="settings-about">
     <h2 id="settings-about">{t('settings.about')}</h2>
@@ -218,6 +238,17 @@
     gap: var(--space-3);
     min-height: 44px;
     cursor: pointer;
+  }
+
+  /* TV: the whole row lights up with the focus, a small switch alone is hard to spot. */
+  :global(:root[data-form='tv']) .toggle {
+    margin-inline: calc(var(--space-2) * -1);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-md);
+  }
+
+  :global(:root[data-form='tv']) .toggle:has(:focus-visible) {
+    background: var(--surface-2);
   }
 
   /* The hint lines up with the label text, next to the 44 px switch. */

@@ -11,6 +11,13 @@
   let { app }: { app: AppState } = $props();
   const t = $derived(app.t);
   const mac = $derived(app.platform.isMac);
+  /** `wayland` and `no`: the system-wide column goes; Wayland says where such shortcuts live. */
+  const globalShortcuts = $derived(app.platform.capabilities.globalShortcuts);
+  const scopes = $derived<Scope[]>(globalShortcuts === 'yes' ? ['local', 'global'] : ['local']);
+  // "Show window" exists only as a system-wide shortcut.
+  const actions = $derived(
+    SHORTCUT_ACTIONS.filter((action) => globalShortcuts === 'yes' || action !== 'show'),
+  );
 
   type Scope = 'local' | 'global';
   let recording = $state<{ action: ShortcutAction; scope: Scope } | null>(null);
@@ -77,24 +84,28 @@
 
 <section aria-labelledby="shortcuts-title" class="shortcuts">
   <h2 id="shortcuts-title">{t('shortcuts.title')}</h2>
-  <p class="hint">
-    {t(mac ? 'shortcuts.globalHintMac' : 'shortcuts.globalHint')}
-    {t('shortcuts.mediaKeys')}
-  </p>
+  {#if globalShortcuts === 'yes'}
+    <p class="hint">
+      {t(mac ? 'shortcuts.globalHintMac' : 'shortcuts.globalHint')}
+      {t('shortcuts.mediaKeys')}
+    </p>
+  {:else if globalShortcuts === 'wayland'}
+    <p class="hint">{t('shortcuts.waylandHint')}</p>
+  {/if}
 
   <table>
     <thead>
       <tr>
         <th scope="col">{t('shortcuts.action')}</th>
         <th scope="col">{t('shortcuts.inApp')}</th>
-        <th scope="col">{t('shortcuts.global')}</th>
+        {#if scopes.includes('global')}<th scope="col">{t('shortcuts.global')}</th>{/if}
       </tr>
     </thead>
     <tbody>
-      {#each SHORTCUT_ACTIONS as action (action)}
+      {#each actions as action (action)}
         <tr>
           <th scope="row">{t(`action.${action}`)}</th>
-          {#each ['local', 'global'] as const as scope (scope)}
+          {#each scopes as scope (scope)}
             {@const binding = app.settings.shortcuts[action][scope]}
             {@const keys = app.keysLabel(binding)}
             {@const active = recording?.action === action && recording.scope === scope}
@@ -206,8 +217,10 @@
     text-align: center;
   }
 
-  .key:hover {
-    background: var(--surface-2);
+  @media (hover: hover) {
+    .key:hover {
+      background: var(--surface-2);
+    }
   }
 
   .key.empty {

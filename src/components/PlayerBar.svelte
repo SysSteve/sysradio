@@ -27,6 +27,7 @@
 
   const t = $derived(app.t);
   const player = $derived(app.player);
+  const caps = $derived(app.platform.capabilities);
   const station = $derived(player.station);
   const favorite = $derived(station ? app.isFavorite(station.id) : false);
   const busy = $derived(player.status === 'connecting' || player.status === 'reconnecting');
@@ -57,18 +58,26 @@
 
   const volumePercent = $derived(Math.round(player.volume * 100));
 
-  /** Tooltip with the shortcut currently assigned (it may have been changed). */
+  /**
+   * Tooltip with the shortcut currently assigned (it may have been changed). Devices without a
+   * keyboard (phone, TV) name no shortcuts.
+   */
   function tip(action: ShortcutAction, text: string) {
-    return { text, keys: app.keysLabel(app.settings.shortcuts[action].local) };
+    return {
+      text,
+      keys: caps.keyboardShortcuts ? app.keysLabel(app.settings.shortcuts[action].local) : '',
+    };
   }
   function keys(action: ShortcutAction) {
-    return ariaKeys(app.settings.shortcuts[action].local);
+    return caps.keyboardShortcuts ? ariaKeys(app.settings.shortcuts[action].local) : undefined;
   }
   const volumeKeys = $derived(
-    [app.settings.shortcuts.volumeUp.local, app.settings.shortcuts.volumeDown.local]
-      .map((b) => app.keysLabel(b))
-      .filter(Boolean)
-      .join(' / '),
+    caps.keyboardShortcuts
+      ? [app.settings.shortcuts.volumeUp.local, app.settings.shortcuts.volumeDown.local]
+          .map((b) => app.keysLabel(b))
+          .filter(Boolean)
+          .join(' / ')
+      : '',
   );
 
   const buffer = new Uint8Array(128);
@@ -82,7 +91,7 @@
     <!-- Holiday mode: the winter scene (in its own strip) takes the place of the spectrum; snow falls in front. -->
     <div class="festive-layer"><WinterScene /></div>
     <div class="festive-layer"><Festive /></div>
-  {:else if app.settings.visualizer}
+  {:else if app.settings.visualizer && caps.spectrum}
     <div class="viz-layer">
       <Visualizer {levels} active={player.status === 'playing'} />
     </div>
@@ -101,7 +110,7 @@
     </div>
     {#if app.festive}<div class="tree-slot"><FestiveTree /></div>{/if}
     <button
-      class="hero-btn"
+      class="hero-btn star"
       aria-label={t('player.favoriteAdd')}
       aria-pressed={favorite}
       disabled={!station}
@@ -125,6 +134,7 @@
     </button>
     <button
       class="play"
+      data-start-focus
       aria-label={player.active ? t('player.stop') : t('player.play')}
       aria-keyshortcuts={keys('toggle')}
       disabled={!station}
@@ -169,7 +179,7 @@
         type="range"
         min="0"
         max="100"
-        step="1"
+        step={caps.form === 'tv' ? 5 : 1}
         value={volumePercent}
         aria-label={t('player.volume')}
         aria-valuetext="{volumePercent} %"
@@ -183,24 +193,28 @@
 
     <div class="window-group">
       <SleepTimer {app} />
-      <button
-        class="hero-btn"
-        aria-label={t('player.pinOn')}
-        aria-pressed={app.settings.alwaysOnTop}
-        use:tooltip={{ text: t('player.pinOn') }}
-        onclick={() => app.setAlwaysOnTop(!app.settings.alwaysOnTop)}
-      >
-        <Pin size={18} aria-hidden="true" />
-      </button>
-      <button
-        class="hero-btn"
-        aria-label={t('player.miniOn')}
-        aria-keyshortcuts={keys('mini')}
-        use:tooltip={tip('mini', t('player.miniOn'))}
-        onclick={() => app.setMini(true)}
-      >
-        <PictureInPicture size={18} aria-hidden="true" />
-      </button>
+      {#if caps.alwaysOnTop}
+        <button
+          class="hero-btn"
+          aria-label={t('player.pinOn')}
+          aria-pressed={app.settings.alwaysOnTop}
+          use:tooltip={{ text: t('player.pinOn') }}
+          onclick={() => app.setAlwaysOnTop(!app.settings.alwaysOnTop)}
+        >
+          <Pin size={18} aria-hidden="true" />
+        </button>
+      {/if}
+      {#if caps.miniWindow}
+        <button
+          class="hero-btn"
+          aria-label={t('player.miniOn')}
+          aria-keyshortcuts={keys('mini')}
+          use:tooltip={tip('mini', t('player.miniOn'))}
+          onclick={() => app.setMini(true)}
+        >
+          <PictureInPicture size={18} aria-hidden="true" />
+        </button>
+      {/if}
     </div>
   </div>
 
@@ -222,7 +236,8 @@
     isolation: isolate;
     display: grid;
     gap: var(--space-3);
-    padding: var(--space-4) var(--space-4) var(--space-3);
+    /* Under the status bar on phones (edge-to-edge): the top inset joins the padding. */
+    padding: calc(var(--space-4) + var(--inset-top)) var(--space-4) var(--space-3);
     overflow: hidden;
     /* Solid colour first: axe and forced-colours modes read it; the gradient sits on top. */
     background-color: var(--hero-2);
@@ -358,9 +373,24 @@
     opacity: 0.88;
   }
 
-  .hero-btn:hover:not(:disabled) {
-    background: rgb(255 255 255 / 0.14);
-    opacity: 1;
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .hero-btn {
+    width: var(--size-touch);
+    height: var(--size-touch);
+  }
+
+  /* Touch screens keep :hover after a tap; only real pointers get the hover look. */
+  @media (hover: none) {
+    .hero-btn:active:not(:disabled) {
+      background: rgb(255 255 255 / 0.14);
+      opacity: 1;
+    }
+  }
+
+  @media (hover: hover) {
+    .hero-btn:hover:not(:disabled) {
+      background: rgb(255 255 255 / 0.14);
+      opacity: 1;
+    }
   }
 
   .hero-btn[aria-pressed='true'] {
@@ -393,8 +423,10 @@
     transition: transform 0.12s ease;
   }
 
-  .play:hover:not(:disabled) {
-    transform: scale(1.05);
+  @media (hover: hover) {
+    .play:hover:not(:disabled) {
+      transform: scale(1.05);
+    }
   }
 
   .play:active:not(:disabled) {
@@ -488,10 +520,125 @@
     font-weight: 700;
   }
 
+  /*
+   * TV: a narrow column read from afar. Names get two lines instead of an ellipsis, and the
+   * volume takes its own row so the slider is long enough to aim at.
+   */
+  :global(:root[data-form='tv']) :is(.name, .line-text) {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  :global(:root[data-form='tv']) .line {
+    flex-wrap: wrap;
+    font-size: var(--font-size-md);
+  }
+
+  /*
+   * TV: the column stands upright, so the player does too. A large logo on top, the name in
+   * full width below it (two lines before it gets cut), the star in the top corner.
+   */
+  :global(:root[data-form='tv']) .top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'logo . star'
+      'info info info';
+    align-items: start;
+    row-gap: var(--space-4);
+    --logo-size: var(--size-logo-tv);
+  }
+
+  :global(:root[data-form='tv']) .top > :global(.logo) {
+    grid-area: logo;
+  }
+
+  :global(:root[data-form='tv']) .top > :global(.logo svg) {
+    width: 50%;
+    height: 50%;
+  }
+
+  :global(:root[data-form='tv']) .info {
+    grid-area: info;
+  }
+
+  :global(:root[data-form='tv']) .star {
+    grid-area: star;
+  }
+
+  :global(:root[data-form='tv']) .tree-slot {
+    grid-area: 1 / 2;
+    justify-self: end;
+    align-self: end;
+  }
+
+  :global(:root[data-form='tv']) .name {
+    font-size: var(--font-size-2xl);
+    line-height: 1.2;
+  }
+
+  /*
+   * TV: the focus is all a remote shows, so the focused control also takes the look a pointer
+   * gives on the desktop, not only the ring.
+   */
+  :global(:root[data-form='tv']) .hero-btn:focus-visible:not(:disabled) {
+    background: rgb(255 255 255 / 0.14);
+    opacity: 1;
+  }
+
+  :global(:root[data-form='tv']) .play:focus-visible:not(:disabled) {
+    transform: scale(1.05);
+  }
+
+  :global(:root[data-form='tv']) .controls {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  :global(:root[data-form='tv']) .volume-group {
+    order: 1;
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+
+  :global(:root[data-form='tv']) .window-group {
+    margin-inline-start: auto;
+  }
+
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .volume {
+    height: var(--size-touch);
+  }
+
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .retry {
+    min-height: var(--size-touch);
+  }
+
   /* Narrow window: window buttons move out, the slider keeps its room. */
   @media (max-width: 359px) {
     .window-group {
       display: none;
+    }
+
+    /*
+     * Narrow phones have no window buttons, only the sleep timer, and it has to stay: the
+     * volume takes its own row below the transport buttons (as on TV), the timer stays on top.
+     */
+    :global(:root[data-form='phone']) .controls {
+      flex-wrap: wrap;
+      row-gap: var(--space-1);
+    }
+
+    :global(:root[data-form='phone']) .volume-group {
+      order: 1;
+      flex-basis: 100%;
+      margin-inline-start: 0;
+    }
+
+    :global(:root[data-form='phone']) .window-group {
+      display: flex;
+      margin-inline-start: auto;
     }
   }
 </style>

@@ -85,6 +85,7 @@
       use:portal
       id="sleep-panel"
       class="panel"
+      data-back-closes
       style:top="{place.top}px"
       style:right="{place.right}px"
     >
@@ -127,11 +128,25 @@
     opacity: 0.88;
   }
 
-  .hero-btn:hover,
   .hero-btn.active,
   .hero-btn[aria-expanded='true'] {
     background: rgb(255 255 255 / 0.16);
     opacity: 1;
+  }
+
+  /* Touch screens keep :hover after a tap; only real pointers get the hover look. */
+  @media (hover: none) {
+    .hero-btn:active {
+      background: rgb(255 255 255 / 0.16);
+      opacity: 1;
+    }
+  }
+
+  @media (hover: hover) {
+    .hero-btn:hover {
+      background: rgb(255 255 255 / 0.16);
+      opacity: 1;
+    }
   }
 
   .hero-btn:focus-visible {
@@ -189,8 +204,19 @@
     cursor: pointer;
   }
 
-  .option:hover {
-    background: var(--surface-2);
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .hero-btn {
+    width: var(--size-touch);
+    height: var(--size-touch);
+  }
+
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .option {
+    min-height: var(--size-touch);
+  }
+
+  @media (hover: hover) {
+    .option:hover {
+      background: var(--surface-2);
+    }
   }
 
   .option input {

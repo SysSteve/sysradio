@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gradle dependency verification, pinned for org.rustls only: the Kotlin component of
+     rustls-platform-verifier comes from a branch of its GitHub repository (maven-archive), which
+     can change without a new version. Everything else comes from Google's and Maven Central's
+     repositories and is trusted here.
+     After updating rustls-platform-verifier (Cargo.lock decides the version of the component),
+     enter the new version and the SHA-256 of its .aar and .pom. Source: the files under
+     android-release-support/maven/org/rustls/rustls-platform-verifier/<version>/ on the
+     maven-archive branch; check them against the .sha1 files published next to them. -->
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification"
+                       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                       xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.3.xsd">
+   <configuration>
+      <verify-metadata>true</verify-metadata>
+      <verify-signatures>false</verify-signatures>
+      <trusted-artifacts>
+         <trust group="^(?!org[.]rustls$).*$" regex="true" reason="only org.rustls comes from a mutable source"/>
+      </trusted-artifacts>
+   </configuration>
+   <components>
+      <component group="org.rustls" name="rustls-platform-verifier" version="0.2.0">
+         <artifact name="rustls-platform-verifier-0.2.0.aar">
+            <sha256 value="aa021794230fbc2f0be355999e2cf67398dd563de066a2e17001ffbd0b69101b" origin="maven-archive commit 69c6eb55d6 (2026-09-22), matches the published .sha1"/>
+         </artifact>
+         <artifact name="rustls-platform-verifier-0.2.0.pom">
+            <sha256 value="78dcb69a1a20e91e72017de9a67104bba1874a7ecc8e6dcdfb2fe1a85de6b362" origin="maven-archive commit 69c6eb55d6 (2026-09-22), matches the published .sha1"/>
+         </artifact>
+      </component>
+   </components>
+</verification-metadata>

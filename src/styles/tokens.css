@@ -48,11 +48,18 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+  --size-touch: 44px;
+  --size-focus-tv: 3px;
+  --size-tv-overscan-x: 48px;
+  --size-tv-overscan-y: 27px;
+  --size-logo-tv: 112px;
   --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
   --font-size-sm: 0.8125rem;
   --font-size-md: 0.9375rem;
   --font-size-lg: 1.0625rem;
   --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.625rem;
+  --font-scale-tv: 125%;
   --shadow-float: 0 8px 28px rgba(10, 6, 40, 0.35);
 }
 @media (prefers-color-scheme: dark) {

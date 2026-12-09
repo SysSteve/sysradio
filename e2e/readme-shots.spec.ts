@@ -85,3 +85,27 @@ test('readme screenshots and banner', async ({ page, context, browser }) => {
   await banner.waitForTimeout(300);
   await banner.screenshot({ path: `${dir}/banner.png` });
 });
+
+// TV launcher banner (Android TV, Fire TV): 320 × 180 px as an xhdpi drawable, the same world as
+// the README banner (hero gradient, faint spectrum, icon and name), legible from the sofa.
+test('tv banner', async ({ browser }) => {
+  const icon = `data:image/svg+xml;base64,${readFileSync('brand/icon.svg').toString('base64')}`;
+  const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
+  await page.setContent(`<!doctype html><html><head><style>
+    * { box-sizing: border-box; margin: 0; }
+    body { width: 320px; height: 180px; overflow: hidden; font-family: system-ui, "Segoe UI", sans-serif; color: #fff;
+      background: radial-gradient(circle at 85% 10%, #6d5cf0 0%, transparent 55%), linear-gradient(135deg, #120b3d 0%, #2a1d8f 55%, #4a36cc 100%); }
+    .bars { position: absolute; inset: auto 0 0 0; height: 46px; display: flex; align-items: flex-end; gap: 4px; padding: 0 10px; opacity: .3; }
+    .bars span { flex: 1; border-radius: 3px 3px 0 0; background: linear-gradient(to top, #67e8f9, #c4b5fd); }
+    .brand { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; padding-bottom: 8px; }
+    .brand img { width: 64px; height: 64px; }
+    h1 { font-size: 46px; font-weight: 800; letter-spacing: -0.03em; }
+  </style></head><body>
+    <div class="bars">${Array.from({ length: 24 }, (_, i) => `<span style="height:${30 + Math.round(70 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)))}%"></span>`).join('')}</div>
+    <div class="brand"><img src="${icon}" alt=""><h1>SysRadio</h1></div>
+  </body></html>`);
+  await page.waitForTimeout(200);
+  await page.screenshot({
+    path: 'src-tauri/gen/android/app/src/main/res/drawable-xhdpi/banner.png',
+  });
+});

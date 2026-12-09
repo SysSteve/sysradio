@@ -13,6 +13,22 @@ body {
   height: 100%;
 }
 
+/*
+ * Safe areas (notch, rounded corners, gesture bar): the larger of what the web view reports and
+ * what the native shell sends as --sys-inset-* (Android edge-to-edge). Zero on the desktop.
+ */
+:root {
+  --inset-top: max(env(safe-area-inset-top, 0px), var(--sys-inset-top, 0px));
+  --inset-right: max(env(safe-area-inset-right, 0px), var(--sys-inset-right, 0px));
+  --inset-bottom: max(env(safe-area-inset-bottom, 0px), var(--sys-inset-bottom, 0px));
+  --inset-left: max(env(safe-area-inset-left, 0px), var(--sys-inset-left, 0px));
+}
+
+/* TV: read from the sofa, so all type grows (tokens are in rem). */
+:root[data-form='tv'] {
+  font-size: var(--font-scale-tv);
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -50,6 +66,33 @@ button {
   outline-offset: 2px;
 }
 
+/*
+ * TV: the focus is the only pointer, it has to be seen from across the room. The focused
+ * control also takes the look a pointer gives it on the desktop, and the list scrolls so the
+ * focus keeps some room to the edge.
+ */
+:root[data-form='tv'] :focus-visible {
+  outline-width: var(--size-focus-tv);
+  outline-offset: var(--size-focus-tv);
+}
+
+:root[data-form='tv'] :focus {
+  scroll-margin-block: var(--space-5);
+}
+
+:root[data-form='tv'] :is(.btn, .icon-btn):focus-visible:not(:disabled) {
+  background: var(--surface-2);
+}
+
+:root[data-form='tv'] .icon-btn:focus-visible:not(:disabled, [aria-pressed='true']) {
+  color: var(--text);
+}
+
+:root[data-form='tv'] .btn-primary:focus-visible:not(:disabled) {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;
@@ -76,8 +119,11 @@ button {
   font-weight: 600;
 }
 
-.btn:hover {
-  background: var(--surface-2);
+/* Touch screens keep :hover after a tap, so hover looks only apply to real pointers. */
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--surface-2);
+  }
 }
 
 .btn-primary {
@@ -86,9 +132,11 @@ button {
   color: var(--on-brand);
 }
 
-.btn-primary:hover {
-  background: var(--brand);
-  filter: brightness(1.08);
+@media (hover: hover) {
+  .btn-primary:hover {
+    background: var(--brand);
+    filter: brightness(1.08);
+  }
 }
 
 .btn-link {
@@ -115,9 +163,11 @@ button {
   color: var(--text-muted);
 }
 
-.icon-btn:hover {
-  background: var(--surface-2);
-  color: var(--text);
+@media (hover: hover) {
+  .icon-btn:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
 }
 
 .icon-btn[aria-pressed='true'] {
@@ -172,6 +222,47 @@ button {
   font-size: var(--font-size-sm);
 }
 
+/*
+ * Start on a phone or TV (public/boot.js): until the UI shows the restored state, the page has
+ * the player's dark hero colours. The status bar keeps its light icons readable and nothing
+ * flashes white. Desktop windows never get the attribute.
+ */
+:root[data-booting] body {
+  background-color: var(--hero-2);
+  background-image: linear-gradient(135deg, var(--hero-1) 0%, var(--hero-2) 100%);
+}
+
+/* The UI is mounted before the saved state is back: no glimpse of "no station selected".
+   Opacity, not visibility, so the start focus on a TV can already land. */
+:root[data-booting] #app {
+  opacity: 0;
+}
+
+/* WebView too old (src/lib/startup.ts): what is wrong, what helps, and a way on. */
+.startup-notice {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-4);
+  max-width: 40rem;
+  height: 100%;
+  margin: 0 auto;
+  padding: calc(var(--space-5) + var(--inset-top)) calc(var(--space-5) + var(--inset-right))
+    calc(var(--space-5) + var(--inset-bottom)) calc(var(--space-5) + var(--inset-left));
+  overflow: auto;
+}
+
+.startup-notice h1 {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.startup-notice p {
+  color: var(--text-muted);
+}
+
 /* Start-up error (src/lib/startup.ts). */
 .startup-error {
   display: grid;
@@ -219,6 +310,32 @@ button {
   font: inherit;
   font-weight: 700;
   opacity: 0.85;
+}
+
+/* Touch: the controls show their own pressed state, no grey flash from the web view. */
+:root[data-form='phone'] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: none) {
+  :is(.btn, .icon-btn):active:not(:disabled) {
+    background: var(--surface-2);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    background: var(--brand);
+    filter: brightness(1.08);
+  }
+}
+
+/* Phone and TV: every target at least 44 px (finger, remote). */
+:root:is([data-form='phone'], [data-form='tv']) :is(.btn, .btn-link, .input, .select) {
+  min-height: var(--size-touch);
+}
+
+:root:is([data-form='phone'], [data-form='tv']) .icon-btn {
+  width: var(--size-touch);
+  height: var(--size-touch);
 }
 
 @media (prefers-reduced-motion: reduce) {

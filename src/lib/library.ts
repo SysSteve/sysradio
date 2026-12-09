@@ -30,17 +30,28 @@ export const defaultSettings: Settings = {
 
 export const emptyLibrary: LibraryData = { favorites: [], recent: [] };
 
-/** Stored data may come from an older version or be damaged; keep what is usable. */
-export function restoreSettings(raw: unknown): Settings {
+/**
+ * Defaults that depend on the platform: where a tray icon may be missing (Linux, GNOME without
+ * the AppIndicator extension), closing the window must not hide the app by default.
+ */
+export function platformDefaults(capabilities: { closeToTrayDefault: boolean }): Settings {
+  return { ...defaultSettings, closeToTray: capabilities.closeToTrayDefault };
+}
+
+/**
+ * Stored data may come from an older version or be damaged; keep what is usable. Settings the
+ * user never stored take `defaults` (see `platformDefaults`).
+ */
+export function restoreSettings(raw: unknown, defaults: Settings = defaultSettings): Settings {
   const value = (raw && typeof raw === 'object' ? raw : {}) as Partial<
     Record<keyof Settings, unknown>
   >;
   const bool = (key: keyof Settings) =>
-    typeof value[key] === 'boolean' ? (value[key] as boolean) : (defaultSettings[key] as boolean);
+    typeof value[key] === 'boolean' ? (value[key] as boolean) : (defaults[key] as boolean);
   const volume =
     typeof value.volume === 'number' && Number.isFinite(value.volume)
       ? value.volume
-      : defaultSettings.volume;
+      : defaults.volume;
   return {
     volume: Math.min(1, Math.max(0, volume)),
     muted: bool('muted'),

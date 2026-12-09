@@ -1,0 +1,71 @@
+{
+  "comment": "Rule of neighbourFavorite (src/lib/library.ts) and Neighbour.id (Kotlin); both tests read this file. delta 1 is next, -1 previous. current null or unknown starts at the first (next) or last (previous) entry. The list wraps around.",
+  "cases": [
+    {
+      "name": "next in the middle",
+      "queue": ["a", "b", "c"],
+      "current": "a",
+      "delta": 1,
+      "expect": "b"
+    },
+    {
+      "name": "previous in the middle",
+      "queue": ["a", "b", "c"],
+      "current": "c",
+      "delta": -1,
+      "expect": "b"
+    },
+    {
+      "name": "next wraps to the first",
+      "queue": ["a", "b", "c"],
+      "current": "c",
+      "delta": 1,
+      "expect": "a"
+    },
+    {
+      "name": "previous wraps to the last",
+      "queue": ["a", "b", "c"],
+      "current": "a",
+      "delta": -1,
+      "expect": "c"
+    },
+    {
+      "name": "unknown station, next",
+      "queue": ["a", "b", "c"],
+      "current": "x",
+      "delta": 1,
+      "expect": "a"
+    },
+    {
+      "name": "unknown station, previous",
+      "queue": ["a", "b", "c"],
+      "current": "x",
+      "delta": -1,
+      "expect": "c"
+    },
+    {
+      "name": "no current station, next",
+      "queue": ["a", "b", "c"],
+      "current": null,
+      "delta": 1,
+      "expect": "a"
+    },
+    {
+      "name": "no current station, previous",
+      "queue": ["a", "b", "c"],
+      "current": null,
+      "delta": -1,
+      "expect": "c"
+    },
+    { "name": "single entry, next", "queue": ["a"], "current": "a", "delta": 1, "expect": "a" },
+    {
+      "name": "single entry, previous",
+      "queue": ["a"],
+      "current": "a",
+      "delta": -1,
+      "expect": "a"
+    },
+    { "name": "empty queue", "queue": [], "current": "a", "delta": 1, "expect": null },
+    { "name": "empty queue, no current", "queue": [], "current": null, "delta": -1, "expect": null }
+  ]
+}

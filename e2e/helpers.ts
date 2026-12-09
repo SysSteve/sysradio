@@ -1,10 +1,14 @@
 import type { Page } from '@playwright/test';
 
-/** Opens the app with a clean store; `favorites` are sample station ids (s1 … s8). */
+/**
+ * Opens the app with a clean store; `favorites` are sample station ids (s1 … s8). `path` may
+ * carry `?simulate=phone|tv|wayland|notify` for another platform's capabilities.
+ */
 export async function open(
   page: Page,
   favorites: string[] = [],
   settings: Record<string, unknown> = {},
+  path = '/',
 ) {
   await page.addInitScript(
     ({ ids, settings }) => {
@@ -35,7 +39,7 @@ export async function open(
     // Holiday decorations are off unless a test asks for them, so tests do not depend on the date.
     { ids: favorites, settings: { festive: 'off', ...settings } },
   );
-  await page.goto('/');
+  await page.goto(path);
 }
 
 /** Starts a winter scene right away, `at` seconds in (the canvas listens for this event). */

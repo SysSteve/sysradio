@@ -1,4 +1,5 @@
-import { AudioGraph } from './audio-graph';
+import { AudioGraph, type AudioEffects } from './audio-graph';
+import { NativeEffects } from './native-effects';
 import * as eq from './eq';
 import { isFestiveSeason } from './festive';
 import { resolveLocale, systemCountry, translator } from './i18n';
@@ -11,7 +12,8 @@ import {
   defaultShortcuts,
 } from './keybindings';
 import * as lib from './library';
-import { Player, type AudioLike } from './player.svelte';
+import { NativePlayer } from './native-player.svelte';
+import { Player, type AudioLike, type PlayerLike } from './player.svelte';
 import type { Platform } from './platform';
 import type {
   KeyBinding,
@@ -80,24 +82,31 @@ export class AppState {
   /** Text for screen readers after drag and drop or similar silent changes. */
   announcement = $state('');
   readonly systemLanguage: string;
-  readonly player: Player;
+  readonly player: PlayerLike;
   readonly platform: Platform;
-  readonly graph: AudioGraph;
+  readonly graph: AudioEffects;
 
   constructor(platform: Platform, audio: HTMLAudioElement, systemLanguage = navigator.language) {
     this.platform = platform;
     this.systemLanguage = systemLanguage;
-    this.graph = new AudioGraph(audio);
+    // Where a native player plays, equalizer and spectrum are native too; the web chain needs the <audio> element.
+    this.graph = platform.native ? new NativeEffects(platform.native) : new AudioGraph(audio);
     // Re-evaluate the date hourly so the holiday season starts and ends in a running app.
     setInterval(() => (this.now = Date.now()), 3_600_000);
-    this.player = new Player(
-      {
-        streamUrl: (url, session) => platform.streamUrl(url, session),
-        hlsUrl: (url) => platform.hlsUrl(url),
-        attachHls: (el, url, onFatal) => platform.attachHls(el, url, onFatal),
-      },
-      audio as AudioLike,
-    );
+    const native = platform.capabilities.mediaControls === 'native' ? platform.native : null;
+    this.player = native
+      ? new NativePlayer(native, {
+          lookup: (id) => this.findStation(id),
+          artwork: (station) => platform.logoUrl(station.favicon),
+        })
+      : new Player(
+          {
+            streamUrl: (url, session) => platform.streamUrl(url, session),
+            hlsUrl: (url) => platform.hlsUrl(url),
+            attachHls: (el, url, onFatal) => platform.attachHls(el, url, onFatal),
+          },
+          audio as AudioLike,
+        );
     this.player.onStart = (station) => {
       this.library = lib.pushRecent(this.library, station);
       this.settings.lastStationId = station.id;
@@ -105,8 +114,15 @@ export class AppState {
     };
     this.player.onPlaying = () => {
       platform.audioStarted();
+      // The web chain is built on the first playback; the native one only needs the settings again.
       void this.graph.ensure().then(() => this.#applyEq());
     };
+    // The favourites are the queue of the native player (next/previous, also from the lock screen).
+    if (native) {
+      $effect.root(() => {
+        $effect(() => this.player.setQueue?.(this.library.favorites));
+      });
+    }
   }
 
   get locale() {
@@ -126,7 +142,7 @@ export class AppState {
       this.platform.load('settings'),
       this.platform.load('library'),
     ]);
-    this.settings = lib.restoreSettings(settings);
+    this.settings = lib.restoreSettings(settings, lib.platformDefaults(this.platform.capabilities));
     this.library = lib.restoreLibrary(library);
     this.tab = this.library.favorites.length > 0 ? 'favorites' : 'search';
     this.player.setVolume(this.settings.volume);
@@ -137,8 +153,10 @@ export class AppState {
       this.platform.setAlwaysOnTop(this.settings.alwaysOnTop),
       this.registerGlobalShortcuts(),
     ]);
+    // The native player may still be playing from before (the process outlived the web view).
+    await this.player.restore?.();
     const last = this.findStation(this.settings.lastStationId);
-    if (last) {
+    if (last && !this.player.active) {
       if (this.settings.resumeOnStart) this.player.play(last);
       else this.player.select(last);
     }
@@ -322,6 +340,8 @@ export class AppState {
     clearInterval(this.#sleepTimer);
     this.now = Date.now();
     this.sleepUntil = minutes ? this.now + minutes * 60_000 : null;
+    // The native player keeps its own clock: JS timers do not run reliably in the background.
+    void this.platform.native?.setSleepTimer(this.sleepUntil).catch(() => {});
     if (!minutes) return;
     this.#sleepTimer = setInterval(() => {
       this.now = Date.now();

@@ -2,13 +2,39 @@ import { EQ_BANDS, bandType, headroom } from './eq';
 
 const dbToGain = (db: number) => 10 ** (db / 20);
 
+/** Equalizer and spectrum source behind the player: Web Audio here, native on Android. */
+export interface AudioEffects {
+  readonly ready: boolean;
+  readonly bins: number;
+  readonly sampleRate: number;
+  /** Builds the chain if possible; safe to call on every playback start. */
+  ensure(): Promise<boolean>;
+  setEq(enabled: boolean, gains: number[]): void;
+  /** Fills `out` with the current spectrum (0–255 per bin); false when nothing is available. */
+  spectrum(out: Uint8Array<ArrayBuffer>): boolean;
+}
+
+/** No effects at all (iOS for now): the UI hides equalizer and spectrum. */
+export class NoEffects implements AudioEffects {
+  readonly ready = false;
+  readonly bins = 128;
+  readonly sampleRate = 48000;
+  async ensure() {
+    return false;
+  }
+  setEq() {}
+  spectrum() {
+    return false;
+  }
+}
+
 /**
  * Web Audio chain behind the <audio> element: pre-gain (headroom) → 10 filters → analyser →
  * speakers. Built on first playback. If the audio context cannot start (no Web Audio, or
  * playback without a user gesture), the element keeps playing directly, without EQ.
  * The element must have `crossOrigin = 'anonymous'`; the stream proxy answers with CORS.
  */
-export class AudioGraph {
+export class AudioGraph implements AudioEffects {
   #audio: HTMLMediaElement;
   #ctx: AudioContext | null = null;
   #pre: GainNode | null = null;

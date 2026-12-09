@@ -11,6 +11,7 @@ export function render(tokens) {
   const common = [
     ...vars(tokens.radius, 'radius-'),
     ...vars(tokens.space, 'space-'),
+    ...vars(tokens.size ?? {}, 'size-'),
     ...vars(tokens.font, 'font-'),
     ...vars(tokens.shadow ?? {}, 'shadow-'),
   ];

@@ -1,0 +1,23 @@
+SysRadio AppImage: bundled system libraries
+
+SysRadio itself is licensed under the MIT License (see the LICENSE file of the project).
+
+This AppImage also carries unmodified copies of system libraries from Ubuntu 22.04 so that
+AAC and other streams play on every distribution. They are separate programs under their own
+licenses, not part of SysRadio:
+
+  FFmpeg libraries (libavcodec, libavformat, libavutil, ...)  GPL-2.0-or-later
+      Ubuntu builds them with --enable-gpl. The GNU General Public License version 2 is in
+      GPL-2.0.txt next to this file.
+  GStreamer core and plugins (gst-plugins-base, -good, -bad)  LGPL-2.1-or-later
+  gst-libav (GStreamer plugin around FFmpeg)                  LGPL-2.1-or-later
+  WebKitGTK                                                   LGPL-2.1-or-later and BSD-2-Clause
+
+Source code: the exact sources of the bundled versions are the Ubuntu 22.04 (jammy) source
+packages "ffmpeg", "gst-libav1.0", "gst-plugins-base1.0", "gst-plugins-good1.0",
+"gst-plugins-bad1.0", "gstreamer1.0" and "webkit2gtk":
+  https://packages.ubuntu.com/source/jammy/ffmpeg
+  https://packages.ubuntu.com/source/jammy/gst-libav1.0
+  https://packages.ubuntu.com/source/jammy/webkit2gtk
+  https://gstreamer.freedesktop.org/  https://ffmpeg.org/  https://webkitgtk.org/
+On request, the project provides the same sources too (https://github.com/SysSteve/sysradio/issues).

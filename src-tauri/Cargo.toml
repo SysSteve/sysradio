@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/streamproxy"]
+members = [".", "crates/streamproxy", "../plugins/media"]
 
 [workspace.package]
 edition = "2021"
@@ -30,25 +30,45 @@ name = "sysradio_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "=2.7.2", features = [] }
+tauri-build = { version = "=2.8.0", features = [] }
 
 # Tauri crates are pinned exactly: npm packages and crates must match (major.minor),
 # and new releases are only taken after a few days (see src/lib/versions.test.ts).
 [dependencies]
 streamproxy = { path = "crates/streamproxy" }
-tauri = { version = "=2.12.3", features = ["tray-icon", "image-png"] }
-tauri-plugin-autostart = "=2.7.0"
-tauri-plugin-global-shortcut = "=2.4.1"
-tauri-plugin-log = "=2.10.1"
-tauri-plugin-opener = "=2.7.1"
-tauri-plugin-process = "=2.4.0"
-tauri-plugin-single-instance = "=2.5.3"
-tauri-plugin-store = "=2.5.0"
-tauri-plugin-updater = "=2.14.1"
+tauri = { version = "=2.13.0", features = ["tray-icon", "image-png"] }
+tauri-plugin-log = "=2.10.2"
+tauri-plugin-opener = "=2.7.3"
+tauri-plugin-store = "=2.5.1"
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 log.workspace = true
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-autostart = "=2.7.0"
+tauri-plugin-global-shortcut = "=2.4.1"
+tauri-plugin-process = "=2.4.0"
+tauri-plugin-single-instance = "=2.5.5"
+tauri-plugin-updater = "=2.14.1"
+
+# Native media playback (Media3 on Android; iOS follows). Not part of the desktop builds.
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-sysradio-media = { path = "../plugins/media" }
+
+# Android TLS: reqwest verifies certificates through the platform verifier, which calls into
+# the JVM (needs the Kotlin component in the Gradle build, see gen/android/app/build.gradle.kts).
+[target.'cfg(target_os = "android")'.dependencies]
+rustls-platform-verifier = "=0.7.1"
+jni = "=0.22.4"
+ndk-context = "=0.1.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# MPRIS (media keys and the desktop's media widget) for WebKitGTK builds that offer none (2.52+).
+# The zbus backend reuses the D-Bus crates the single-instance plugin already brings.
+souvlaki = { version = "=0.9.3", default-features = false, features = ["use_zbus"] }
+# Same version Tauri's web view library uses; only to read the loaded WebKitGTK version.
+webkit2gtk-sys = "=3.1.0"
 
 [target.'cfg(windows)'.dependencies]
 # Same version Tauri uses, so it is compiled once.

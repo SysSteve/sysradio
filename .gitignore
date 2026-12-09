@@ -15,3 +15,21 @@ playwright-report/
 
 # Generated winget manifests (submitted to microsoft/winget-pkgs)
 /winget/
+
+# Android signing material and local build state (the generated Android project itself is tracked)
+keystore.properties
+key.properties
+*.jks
+*.keystore
+local.properties
+src-tauri/gen/android/**/build/
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/.kotlin/
+
+# iOS: the generated Xcode project is tracked; build output, user state and signing identity stay out
+src-tauri/gen/apple/build/
+src-tauri/gen/apple/Externals/
+src-tauri/gen/apple/Pods/
+DerivedData/
+xcuserdata/
+ios-device.env

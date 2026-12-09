@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adaptive icon foreground and themed (monochrome) icon: the station dot with two waves from
+  brand/icon.svg, in its 1024 units. The scale maps the 960-unit rounded square onto the 72 dp
+  that a launcher shows, so the mark keeps the proportions of the desktop icon and stays well
+  inside the 66 dp safe zone.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.075"
+        android:scaleY="0.075"
+        android:translateX="15.6"
+        android:translateY="15.6">
+        <path
+            android:pathData="M384,384a180,180 0,0 0,0 256M640,384a180,180 0,0 1,0 256M286,286a320,320 0,0 0,0 452M738,286a320,320 0,0 1,0 452"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="64"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M440,512a72,72 0,1 0,144 0a72,72 0,1 0,-144 0z" />
+    </group>
+</vector>

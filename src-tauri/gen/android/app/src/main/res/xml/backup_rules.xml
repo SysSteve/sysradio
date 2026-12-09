@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 6 to 11 Auto Backup: only the settings and favorites store, nothing else. -->
+<full-backup-content>
+    <include domain="root" path="sysradio.json" />
+</full-backup-content>

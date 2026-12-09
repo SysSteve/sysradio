@@ -179,6 +179,8 @@ export const es: Messages = {
     'Del 1 de diciembre al 6 de enero: nieve, un árbol de Navidad y un pequeño paisaje invernal en lugar del espectro.',
   'settings.autostart': 'Iniciar al iniciar sesión (en el área de notificación)',
   'settings.closeToTray': 'El botón Cerrar minimiza al área de notificación',
+  'settings.closeToTrayGnome':
+    'En GNOME, el icono solo aparece en el área de notificación con la extensión AppIndicator. Sin el icono, vuelve a abrir SysRadio para recuperar la ventana.',
   'settings.resume': 'Reproducir la última emisora al iniciar',
   'settings.alwaysOnTop': 'Ventana siempre visible',
   'settings.visualizer': 'Espectro animado en el reproductor',
@@ -202,6 +204,8 @@ export const es: Messages = {
   'update.available': (version) => `La versión ${version} está disponible.`,
   'update.install': 'Actualizar ahora',
   'update.later': 'Más tarde',
+  'update.availableNotify': (version) => `Ya está aquí la versión ${version}.`,
+  'update.view': 'Ver',
   'update.notes': '¿Qué hay de nuevo?',
   'update.close': 'Cerrar aviso',
   'update.skip': 'Omitir esta versión',
@@ -225,6 +229,8 @@ export const es: Messages = {
   'shortcuts.globalHintMac':
     'Los atajos de todo el sistema funcionan aunque SysRadio esté en segundo plano o en la barra de menús. Necesitan ⌃ Control, ⌥ Opción o ⌘ Comando.',
   'shortcuts.mediaKeys': 'Las teclas multimedia de tu teclado funcionan siempre.',
+  'shortcuts.waylandHint':
+    'Estos atajos funcionan mientras SysRadio está en primer plano. En Wayland, los atajos de todo el sistema se configuran en los ajustes de tu escritorio.',
   'shortcuts.none': 'Ninguno',
   'shortcuts.record': 'Pulsa las teclas…',
   'shortcuts.recordHint':
@@ -267,4 +273,9 @@ export const es: Messages = {
   'tray.quit': 'Salir',
   'tray.idle': 'SysRadio – ninguna emisora',
   'tray.miniOff': 'Ventana completa',
+
+  'webview.title': 'El WebView de este dispositivo es demasiado antiguo',
+  'webview.text': (version) =>
+    `Este dispositivo tiene la versión ${version} y SysRadio necesita la 105 o posterior. Actualiza «Android System WebView» en Play Store o instala las actualizaciones del sistema de tu dispositivo. Hasta entonces, la app puede verse mal.`,
+  'webview.continue': 'Abrir de todos modos',
 };

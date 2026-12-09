@@ -24,11 +24,39 @@ export interface StreamSource {
 /** Waits before reconnect attempts; after the last one the player gives up. */
 export const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
 
+/** What the app needs from a player: the web `Player` and the native one on mobile. */
+export interface PlayerLike {
+  readonly station: Station | null;
+  readonly status: PlayerStatus;
+  readonly title: string;
+  readonly volume: number;
+  readonly muted: boolean;
+  readonly active: boolean;
+  readonly session: string;
+  /** Called whenever a station starts (for history and click counting). */
+  onStart: (station: Station) => void;
+  /** Called whenever audio actually starts coming out (also after a reconnect). */
+  onPlaying: () => void;
+  play(station: Station): void;
+  /** Restores the last station without playing it. */
+  select(station: Station): void;
+  stop(): void;
+  toggle(): void;
+  setVolume(volume: number): void;
+  setMuted(muted: boolean): void;
+  /** "Now playing" from the proxy; titles of older connections are ignored. */
+  nowPlaying(session: string, title: string): void;
+  /** Native player only: the favourites that "next" and "previous" walk through. */
+  setQueue?(stations: Station[]): void;
+  /** Native player only: picks up what is already playing (the process outlived the web view). */
+  restore?(): Promise<void>;
+}
+
 /**
  * Live radio player. Stopping really disconnects (no paused buffer), so "play" always
  * starts at the live position. Dropped streams reconnect on their own with backoff.
  */
-export class Player {
+export class Player implements PlayerLike {
   station = $state<Station | null>(null);
   status = $state<PlayerStatus>('idle');
   title = $state('');

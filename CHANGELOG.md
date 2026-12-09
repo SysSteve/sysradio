@@ -6,6 +6,54 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Linux: SysRadio comes as an AppImage, a deb and an rpm package, each for x86_64 and aarch64.
+  The AppImage brings its own GStreamer, including the codecs for AAC stations, and updates
+  itself. The deb and rpm packages pull in the GStreamer plugins and show a notice when a new
+  version is out; you update them through your package manager.
+- Linux: the volume mixer lists SysRadio by name. Media keys and the desktop's media controls
+  work through MPRIS; with WebKitGTK 2.52 or later (the deb and rpm packages on current
+  distributions) SysRadio appears there as its own player with station and song title.
+- Android: one APK for phones, Fire TV and Android TV (ARM, 64-bit and 32-bit). SysRadio keeps
+  playing with the screen off and in the background, with controls in the notification, on the
+  lock screen and on Bluetooth devices. Dropped streams reconnect, and the sleep timer runs on,
+  even while the app is in the background. Equalizer and spectrum work as on the desktop.
+- Fire TV and Android TV: a large layout for the TV that you operate with the remote. The
+  remote's media keys play, stop and switch stations. If the device's WebView is older than
+  version 105, SysRadio says so and explains how to update it.
+- iPhone: SysRadio can be built with Xcode and a free Apple ID and installed on your own iPhone
+  (no App Store version). It plays in the background and shows up on the lock screen and in
+  Control Center. There is no equalizer or spectrum on the iPhone yet. The README has the steps.
+- The releases include the Linux packages and the Android APK, each with a signed build
+  provenance attestation (`gh attestation verify <file> --repo SysSteve/sysradio`).
+
+### Changed
+
+- The settings show only what the system offers. Phones and TVs have no floating player, tray,
+  autostart or shortcut editor. On Linux, "Close button minimizes to the notification area" is
+  off by default and explains that GNOME needs the AppIndicator extension for the icon. On
+  Wayland, the shortcut editor explains that system-wide shortcuts are set up in the desktop's
+  settings.
+- Where SysRadio cannot install an update itself (deb, rpm, Android), the update bar says that
+  a new version is out, and **View** opens its release page.
+- SysRadio is built on Tauri 2.13 with current versions of its plugins. The Windows installer
+  follows the new Tauri template and still updates in place.
+
+### Security
+
+- The local stream proxy checks its access token in constant time, so response times reveal
+  nothing about the token. This matters most on phones, where other apps on the device can
+  reach the proxy's local address too.
+- Android: the station logo reaches the media controls as a picture, no longer as an address
+  that contains the proxy's access token.
+- The proxy is only treated as alive when it answers its own health check, not when any program
+  accepts connections on its port.
+- Android backup now really includes favorites and settings (the backup rules named the wrong
+  folder).
+- The AppImage ships the GPL text for its bundled FFmpeg libraries, and the licence dialog lists
+  the Android libraries and the system libraries of the AppImage.
+
 ## [0.3.7] - 2026-12-09
 
 ### Added

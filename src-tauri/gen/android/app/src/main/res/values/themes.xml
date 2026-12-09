@@ -1,0 +1,7 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Theme.sysradio" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Dark start-up background behind the web view (see colors.xml). -->
+        <item name="android:windowBackground">@color/boot_background</item>
+    </style>
+</resources>

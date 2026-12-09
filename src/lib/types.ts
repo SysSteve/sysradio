@@ -57,7 +57,8 @@ export interface NowPlayingEvent {
   title: string;
 }
 
-export type TrayAction = { action: 'toggle' } | { action: 'mini' } | { action: 'play'; id: string };
+export type TrayAction =
+  { action: 'toggle' | 'mini' | 'next' | 'previous' | 'show' } | { action: 'play'; id: string };
 
 export interface TrayState {
   tooltip: string;

@@ -12,10 +12,12 @@ import {
   refreshStations,
   removeFavorite,
   restoreLibrary,
+  platformDefaults,
   restoreSettings,
   stationMeta,
   toggleFavorite,
 } from './library';
+import neighbourFixture from '../../plugins/media/fixtures/neighbour.json';
 import { sampleStations } from './samples';
 
 const [a, b, c] = sampleStations as [
@@ -120,6 +122,17 @@ describe('restoring stored data', () => {
     expect(restoreSettings({ festive: 'always' }).festive).toBe('auto');
   });
 
+  it('takes the platform default for close to tray until the user stores a value', () => {
+    const linux = platformDefaults({ closeToTrayDefault: false });
+    expect(restoreSettings(null, linux).closeToTray).toBe(false);
+    expect(restoreSettings({ volume: 0.5 }, linux).closeToTray).toBe(false);
+    expect(restoreSettings({ closeToTray: true }, linux).closeToTray).toBe(true);
+    expect(restoreSettings({ closeToTray: false }).closeToTray).toBe(false);
+    expect(restoreSettings(null, platformDefaults({ closeToTrayDefault: true }))).toEqual(
+      defaultSettings,
+    );
+  });
+
   it('keeps only valid, unique stations', () => {
     const restored = restoreLibrary({ favorites: [a, a, { id: 1 }, 'x'], recent: 'nope' });
     expect(restored).toEqual({ favorites: [a], recent: [] });
@@ -129,4 +142,13 @@ describe('restoring stored data', () => {
 it('describes a station in one line', () => {
   expect(stationMeta(a)).toBe('DE · MP3 128 kbit/s · pop, hits');
   expect(stationMeta({ ...a, codec: '', bitrate: 0, tags: [], countryCode: '' })).toBe('');
+});
+
+// The Kotlin side of the native player reads the same file (`Neighbour.id`).
+describe('neighbourFavorite and the shared fixture', () => {
+  it.each(neighbourFixture.cases)('$name', ({ queue, current, delta, expect: expected }) => {
+    const favorites = queue.map((id) => ({ ...a, id }));
+    const result = neighbourFavorite({ ...emptyLibrary, favorites }, current, delta as 1 | -1);
+    expect(result?.id ?? null).toBe(expected);
+  });
 });

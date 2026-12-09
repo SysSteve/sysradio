@@ -6,7 +6,9 @@
   import Star from '@lucide/svelte/icons/star';
   import type { Component } from 'svelte';
   import type { AppState, Tab } from './lib/app.svelte';
+  import { goBack } from './lib/back';
   import { actionFor } from './lib/keybindings';
+  import { focusables, installSpatialNav } from './lib/spatial-nav';
   import { toLevels } from './lib/spectrum';
   import type { PlayerSnapshot, ShortcutAction } from './lib/types';
   import EqualizerView from './components/EqualizerView.svelte';
@@ -21,19 +23,48 @@
   let { app }: { app: AppState } = $props();
   const t = $derived(app.t);
   const player = $derived(app.player);
+  const caps = $derived(app.platform.capabilities);
 
-  /** Equalizer and settings are icons only: their names would not fit next to the others. */
-  const tabs: {
+  // Form of the device (desktop, phone, TV) for the styles.
+  $effect.pre(() => {
+    document.documentElement.dataset.form = caps.form;
+  });
+
+  /**
+   * TV: the remote's D-pad moves the focus by geometry. The focus starts on the play button,
+   * or, while nothing is selected to play, on the first control of the open tab.
+   */
+  function startControl(): HTMLElement | null {
+    const play = document.querySelector<HTMLElement>('[data-start-focus]:not(:disabled)');
+    const panel = document.getElementById('panel');
+    return play ?? (panel ? (focusables(panel)[0] ?? null) : null);
+  }
+  $effect(() => {
+    if (caps.form !== 'tv') return;
+    return installSpatialNav(window, { start: startControl });
+  });
+  let started = false;
+  $effect(() => {
+    if (caps.form !== 'tv' || !app.ready || started) return;
+    started = true;
+    // After the first render of the restored state (station, tab).
+    requestAnimationFrame(() => startControl()?.focus());
+  });
+
+  type TabEntry = {
     id: Tab;
     icon: Component<{ size?: number; 'aria-hidden'?: 'true' }>;
     iconOnly?: boolean;
-  }[] = [
+  };
+  /** Equalizer and settings are icons only: their names would not fit next to the others. */
+  const ALL_TABS: TabEntry[] = [
     { id: 'favorites', icon: Star },
     { id: 'search', icon: Search },
     { id: 'recent', icon: History },
     { id: 'eq', icon: SlidersVertical, iconOnly: true },
     { id: 'settings', icon: Settings, iconOnly: true },
   ];
+  const tabs = $derived(ALL_TABS.filter((tab) => tab.id !== 'eq' || caps.equalizer));
   const tabButtons: Record<string, HTMLButtonElement> = {};
 
   // Language of the document follows the UI language (screen readers, hyphenation).
@@ -107,7 +138,7 @@
       favorite: station ? app.isFavorite(station.id) : false,
       hasFavorites: app.library.favorites.length > 0,
       locale: app.locale,
-      visualizer: app.settings.visualizer,
+      visualizer: app.settings.visualizer && caps.spectrum,
       festive: app.festive,
       shortcuts: $state.snapshot(app.settings.shortcuts),
       updateVersion: app.updateWaiting,
@@ -124,6 +155,7 @@
   // Spectrum for the floating player, only while it is shown and something plays.
   $effect(() => {
     if (
+      !caps.spectrum ||
       !app.settings.mini ||
       !app.settings.visualizer ||
       app.festive ||
@@ -139,9 +171,10 @@
   });
 
   // Media keys and the system's media overlay (Windows, macOS) via the Media Session API.
+  // Where a native player exists (mobile), it owns the media controls.
   $effect(() => {
     const session = navigator.mediaSession;
-    if (!session) return;
+    if (!session || caps.mediaControls !== 'web') return;
     const handlers: [MediaSessionAction, () => void][] = [
       ['play', () => !player.active && player.toggle()],
       ['pause', () => player.stop()],
@@ -159,7 +192,7 @@
   });
   $effect(() => {
     const session = navigator.mediaSession;
-    if (!session || typeof MediaMetadata === 'undefined') return;
+    if (!session || caps.mediaControls !== 'web' || typeof MediaMetadata === 'undefined') return;
     const station = player.station;
     session.playbackState = player.active ? 'playing' : 'paused';
     if (!station) return;
@@ -172,9 +205,24 @@
     });
   });
 
+  // Back button (Android): close what is open, then favourites, then into the background.
+  $effect(() => {
+    const off = app.platform.onBack(() => {
+      goBack(document, {
+        tab: app.tab,
+        showFavorites: () => {
+          app.tab = 'favorites';
+          tabButtons.favorites?.focus();
+        },
+        leave: app.platform.native ? () => void app.platform.native?.moveToBack() : null,
+      });
+    });
+    return () => void off.then((fn) => fn());
+  });
+
   function onKeydown(e: KeyboardEvent) {
     const action = actionFor(e, app.settings.shortcuts);
-    if (!action) return;
+    if (!action || (action === 'mini' && !caps.miniWindow)) return;
     e.preventDefault();
     app.run(action);
   }
@@ -258,6 +306,25 @@
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     height: 100%;
+    /* The player reaches under the status bar and takes the top inset itself. */
+    padding: 0 var(--inset-right) var(--inset-bottom) var(--inset-left);
+  }
+
+  /*
+   * TV (landscape, 10-foot): player on the left, tabs and list on the right, inside the
+   * overscan margins that many TVs cut off.
+   */
+  :global(:root[data-form='tv']) .shell {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-5);
+    padding: var(--size-tv-overscan-y) var(--size-tv-overscan-x);
+  }
+
+  :global(:root[data-form='tv']) .shell > :global(.player) {
+    grid-row: 1 / -1;
+    align-content: center;
+    border-radius: var(--radius-lg);
   }
 
   .tabs {
@@ -292,9 +359,25 @@
     width: 44px;
   }
 
-  .tab:hover {
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .tab {
+    min-height: var(--size-touch);
+  }
+
+  @media (hover: none) {
+    .tab:active {
+      background: var(--surface-2);
+    }
+  }
+
+  @media (hover: hover) {
+    .tab:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+  }
+
+  :global(:root[data-form='tv']) .tab:focus-visible {
     background: var(--surface-2);
-    color: var(--text);
   }
 
   .tab[aria-selected='true'] {

@@ -1,5 +1,7 @@
 // Collects the licences of everything SysRadio ships: the JavaScript packages that end up in
-// the Vite bundle and the Rust crates linked into the app (normal dependencies, all targets).
+// the Vite bundle and the Rust crates linked into the app (normal dependencies, all targets),
+// plus what Cargo and npm do not see: the Android libraries in the APK (Gradle), the system
+// libraries inside the Linux AppImage and the Swift package of the iOS app.
 // Used as a Vite plugin; emits `third-party-licenses.txt`, shown under Settings → About.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -13,6 +15,9 @@ const env = {
 };
 const run = (cmd, args) =>
   execFileSync(cmd, args, { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
+
+const here = (path) => new URL(path, import.meta.url);
+const readText = (path) => readFileSync(here(path), 'utf8').trim();
 
 const LICENSE_FILE = /^(licen[cs]e|copying|notice|unlicense)([.-].*)?$/i;
 
@@ -102,6 +107,100 @@ export function cargoPackages(manifest) {
     }));
 }
 
+// Licence of the Android libraries by Maven group (prefix match, longest first). The list itself
+// is scripts/licenses/android-libraries.json, written by scripts/android-libraries.mjs.
+const ANDROID_LICENSES = [
+  ['androidx.', 'Apache-2.0'],
+  ['com.google.android.material', 'Apache-2.0'],
+  ['com.google.guava', 'Apache-2.0'],
+  ['com.google.errorprone', 'Apache-2.0'],
+  ['com.fasterxml.jackson', 'Apache-2.0'],
+  ['org.jetbrains', 'Apache-2.0'],
+  ['org.jspecify', 'Apache-2.0'],
+  ['org.rustls', 'MIT OR Apache-2.0'],
+];
+
+const androidTexts = (license) => [
+  readText('./licenses/Apache-2.0.txt'),
+  ...(license.includes('MIT') ? [readText('./licenses/MIT-rustls-platform-verifier.txt')] : []),
+];
+
+export function androidPackages(
+  libraries = JSON.parse(readFileSync(here('./licenses/android-libraries.json'), 'utf8')),
+) {
+  return libraries.map((coordinate) => {
+    const [group, artifact, version] = coordinate.split(':');
+    const license = ANDROID_LICENSES.find(([prefix]) => group.startsWith(prefix))?.[1];
+    if (!license) {
+      throw new Error(`No licence known for ${coordinate}: add its group to ANDROID_LICENSES`);
+    }
+    return {
+      name: `${group}:${artifact}`,
+      version,
+      license,
+      repository: '',
+      texts: androidTexts(license),
+    };
+  });
+}
+
+/** System libraries that the Linux AppImage carries (see src-tauri/linux/BUNDLED-LIBRARIES.txt). */
+export function systemLibraries() {
+  const ubuntu = 'Ubuntu 22.04 (jammy)';
+  const source = (name) => `source: https://packages.ubuntu.com/source/jammy/${name}`;
+  return [
+    {
+      name: 'FFmpeg libraries (libavcodec, libavformat, libavutil, ...)',
+      version: ubuntu,
+      license: 'GPL-2.0-or-later',
+      repository: `${source('ffmpeg')} and https://ffmpeg.org/`,
+      texts: [readText('../src-tauri/linux/GPL-2.0.txt')],
+    },
+    {
+      name: 'gst-libav (GStreamer plugin around FFmpeg)',
+      version: ubuntu,
+      license: 'LGPL-2.1-or-later',
+      repository: `${source('gst-libav1.0')} and https://gstreamer.freedesktop.org/`,
+      texts: [],
+    },
+    {
+      name: 'GStreamer core and plugins (base, good, bad)',
+      version: ubuntu,
+      license: 'LGPL-2.1-or-later',
+      repository: `${source('gstreamer1.0')} and https://gstreamer.freedesktop.org/`,
+      texts: [],
+    },
+    {
+      name: 'WebKitGTK',
+      version: ubuntu,
+      license: 'LGPL-2.1-or-later AND BSD-2-Clause',
+      repository: `${source('webkit2gtk')} and https://webkitgtk.org/`,
+      texts: [],
+    },
+  ];
+}
+
+/** The Swift package of the iOS app that Cargo does not list (tauri-plugin-sysradio-media). */
+export function swiftPackages() {
+  return [
+    {
+      name: 'SwiftRs',
+      version: '1.0.9',
+      license: 'MIT OR Apache-2.0',
+      repository: 'https://github.com/Brendonovich/swift-rs',
+      texts: [readText('./licenses/MIT-swift-rs.txt'), readText('./licenses/Apache-2.0.txt')],
+    },
+  ];
+}
+
+/** What only the target platform ships, chosen by the Rust target triple of the build. */
+export function platformPackages(triple) {
+  if (triple.endsWith('-linux-android')) return androidPackages();
+  if (triple.includes('-linux-')) return systemLibraries();
+  if (triple.endsWith('-apple-ios') || triple.includes('-apple-ios-')) return swiftPackages();
+  return [];
+}
+
 /** Every distinct licence text appears once, with the packages that ship it. */
 export function render(packages) {
   const sorted = [...packages].sort(
@@ -155,7 +254,11 @@ export function licenses({ manifest = 'src-tauri/Cargo.toml' } = {}) {
       for (const chunk of Object.values(bundle)) {
         if (chunk.type === 'chunk') for (const id of Object.keys(chunk.modules)) ids.add(id);
       }
-      const packages = [...npmPackages(ids), ...cargoPackages(manifest)];
+      const packages = [
+        ...npmPackages(ids),
+        ...cargoPackages(manifest),
+        ...platformPackages(targetTriple()),
+      ];
       this.emitFile({
         type: 'asset',
         fileName: 'third-party-licenses.txt',

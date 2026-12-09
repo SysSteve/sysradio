@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark theme colours for the native shell, taken from brand/tokens.json (keep in step with it). -->
+<resources>
+    <!-- color.dark.hero-1: start-up background in dark mode. -->
+    <color name="boot_background">#FF120B3D</color>
+</resources>

@@ -182,6 +182,8 @@ export const fr: Messages = {
     'Du 1er décembre au 6 janvier : neige, sapin de Noël et petit paysage d’hiver à la place du spectre.',
   'settings.autostart': 'Démarrer à l’ouverture de session (dans la zone de notification)',
   'settings.closeToTray': 'Le bouton Fermer réduit dans la zone de notification',
+  'settings.closeToTrayGnome':
+    'Sous GNOME, l’icône n’apparaît dans la zone de notification qu’avec l’extension AppIndicator. Sans l’icône, relance SysRadio pour retrouver la fenêtre.',
   'settings.resume': 'Lire la dernière station au démarrage',
   'settings.alwaysOnTop': 'Fenêtre toujours au premier plan',
   'settings.visualizer': 'Spectre animé dans le lecteur',
@@ -205,6 +207,8 @@ export const fr: Messages = {
   'update.available': (version) => `La version ${version} est disponible.`,
   'update.install': 'Mettre à jour',
   'update.later': 'Plus tard',
+  'update.availableNotify': (version) => `La version ${version} est sortie.`,
+  'update.view': 'Voir',
   'update.notes': 'Quoi de neuf\u202f?',
   'update.close': 'Fermer l’avis',
   'update.skip': 'Ignorer cette version',
@@ -228,6 +232,8 @@ export const fr: Messages = {
   'shortcuts.globalHintMac':
     'Les raccourcis système fonctionnent même lorsque SysRadio est en arrière-plan ou dans la barre des menus. Ils nécessitent ⌃ Contrôle, ⌥ Option ou ⌘ Commande.',
   'shortcuts.mediaKeys': 'Les touches multimédias de ton clavier fonctionnent toujours.',
+  'shortcuts.waylandHint':
+    'Ces raccourcis fonctionnent tant que SysRadio est au premier plan. Sous Wayland, les raccourcis système se créent dans les paramètres de ton bureau.',
   'shortcuts.none': 'Aucun',
   'shortcuts.record': 'Appuie sur les touches…',
   'shortcuts.recordHint':
@@ -270,4 +276,9 @@ export const fr: Messages = {
   'tray.quit': 'Quitter',
   'tray.idle': 'SysRadio – aucune station',
   'tray.miniOff': 'Fenêtre complète',
+
+  'webview.title': 'Le WebView de cet appareil est trop ancien',
+  'webview.text': (version) =>
+    `Cet appareil utilise la version ${version}, et SysRadio a besoin de la 105 ou plus récente. Mets à jour «\u00a0Android System WebView\u00a0» dans le Play Store ou installe les mises à jour système de ton appareil. D’ici là, l’app peut mal s’afficher.`,
+  'webview.continue': 'Ouvrir quand même',
 };
