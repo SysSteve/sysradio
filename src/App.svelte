@@ -123,7 +123,13 @@
 
   // Spectrum for the floating player, only while it is shown and something plays.
   $effect(() => {
-    if (!app.settings.mini || !app.settings.visualizer || player.status !== 'playing') return;
+    if (
+      !app.settings.mini ||
+      !app.settings.visualizer ||
+      app.festive ||
+      player.status !== 'playing'
+    )
+      return;
     const buffer = new Uint8Array(128);
     const timer = setInterval(() => {
       if (app.graph.spectrum(buffer))

@@ -6,6 +6,22 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-09
+
+### Added
+
+- Holiday mode now brings a small winter landscape: a strip below the player controls with a
+  house, trees and a snowman, where something funny happens every now and then. Someone
+  slips on the ice, a sled races past, a reindeer looks in, a penguin waddles through, a cat
+  chases snowflakes, the snowman sneezes, and a few more. The scenes come at random and never
+  twice in a row. While holiday mode is on, the landscape replaces the spectrum. The floating
+  player shows the landscape when it is tall enough, otherwise only the snow.
+
+### Changed
+
+- Settings: "Holiday decorations" is now called "Holiday mode", and all on/off options in the
+  settings are switches.
+
 ## [0.3.6] - 2026-12-08
 
 ### Added
@@ -146,7 +162,8 @@ All notable changes to SysRadio. The format follows
 First version: search, favorites, history, now playing, tray, media keys, autostart, English
 and German.
 
-[Unreleased]: https://github.com/SysSteve/sysradio/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/SysSteve/sysradio/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.7
 [0.3.6]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.6
 [0.3.5]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.5
 [0.3.3]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.3

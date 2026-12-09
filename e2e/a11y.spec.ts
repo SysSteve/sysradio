@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { open } from './helpers';
+import { open, startScene } from './helpers';
 
 /** Every view of the app in light and dark mode (WCAG 2.2 AA). New views are added here. */
 const VIEWS: { name: string; favorites?: string[]; prepare: (page: Page) => Promise<void> }[] = [
@@ -104,7 +104,10 @@ for (const scheme of ['light', 'dark'] as const) {
       );
     });
 
-  test(`accessible: holiday decorations (${scheme})`, async ({ page, context }) => {
+  test(`accessible: holiday mode, hero with a running scene (${scheme})`, async ({
+    page,
+    context,
+  }) => {
     await context.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
     await page.emulateMedia({ colorScheme: scheme });
     await open(page, ['s1'], { festive: 'auto' });
@@ -113,6 +116,8 @@ for (const scheme of ['light', 'dark'] as const) {
     for (const width of [400, 320]) {
       await page.setViewportSize({ width, height: 640 });
       await expect(page.getByTestId('festive')).toBeVisible();
+      await expect(page.getByTestId('winter-scene')).toBeVisible();
+      await startScene(page, 'sneeze', 2.4);
       const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
       expect(
         results.violations.map(
@@ -122,6 +127,54 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );
+    }
+  });
+
+  test(`accessible: settings with holiday mode on (${scheme})`, async ({ page, context }) => {
+    await context.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+    await page.emulateMedia({ colorScheme: scheme });
+    await open(page, ['s1'], { festive: 'auto' });
+    await page.getByRole('tab', { name: 'Einstellungen' }).click();
+    await expect(page.getByRole('switch', { name: 'Weihnachtsmodus' })).toBeChecked();
+    for (const width of [400, 320]) {
+      await page.setViewportSize({ width, height: 640 });
+      const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      expect(
+        results.violations.map(
+          (v) => `${width}: ${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`,
+        ),
+      ).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    }
+    // Every switch row is at least 44 px tall.
+    for (const row of await page.locator('.toggle').all())
+      expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test(`accessible: floating player with holiday mode (${scheme})`, async ({ page, context }) => {
+    await context.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+    await page.emulateMedia({ colorScheme: scheme });
+    await open(page, ['s1'], { festive: 'auto' });
+    const mini = await context.newPage();
+    await mini.emulateMedia({ colorScheme: scheme });
+    await mini.goto('/mini.html');
+    await page.getByRole('button', { name: /abspielen$/ }).click();
+    await expect(mini.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+    for (const size of [
+      { width: 380, height: 72 },
+      { width: 420, height: 260 },
+    ]) {
+      await mini.setViewportSize(size);
+      await expect(mini.getByTestId('festive')).toBeVisible();
+      if (size.height > 200) await expect(mini.getByTestId('winter-scene')).toBeVisible();
+      const results = await new AxeBuilder({ page: mini }).withTags(AXE_TAGS).analyze();
+      expect(
+        results.violations.map(
+          (v) => `${size.width}: ${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`,
+        ),
+      ).toEqual([]);
     }
   });
 

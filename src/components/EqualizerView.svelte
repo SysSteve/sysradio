@@ -149,42 +149,6 @@
     display: grid;
   }
 
-  input[role='switch'] {
-    flex: none;
-    appearance: none;
-    position: relative;
-    width: 44px;
-    height: 26px;
-    margin: 0;
-    border: 2px solid var(--control);
-    border-radius: var(--radius-pill);
-    background: var(--surface-2);
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-  }
-
-  input[role='switch']::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--text-muted);
-    transition: transform 0.15s ease;
-  }
-
-  input[role='switch']:checked {
-    border-color: var(--brand);
-    background: var(--brand);
-  }
-
-  input[role='switch']:checked::after {
-    transform: translateX(18px);
-    background: var(--on-brand);
-  }
-
   .preset-row {
     display: flex;
     align-items: flex-end;

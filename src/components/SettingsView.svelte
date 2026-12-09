@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { AppState } from '../lib/app.svelte';
   import { languageNames, type Locale } from '../lib/i18n';
-  import type { Language, Settings } from '../lib/types';
+  import type { Language } from '../lib/types';
   import ShortcutEditor from './ShortcutEditor.svelte';
 
   const SOURCE_URL = 'https://github.com/SysSteve/sysradio';
@@ -43,7 +43,9 @@
     }
   }
 
-  const toggles = $derived([
+  const toggles = $derived<
+    { id: string; label: string; hint?: string; checked: boolean; set: (v: boolean) => void }[]
+  >([
     {
       id: 'autostart',
       label: t('settings.autostart'),
@@ -73,6 +75,13 @@
       label: t('settings.visualizer'),
       checked: app.settings.visualizer,
       set: (v: boolean) => (app.settings.visualizer = v),
+    },
+    {
+      id: 'festive',
+      label: t('settings.festive'),
+      hint: t('settings.festiveHint'),
+      checked: app.settings.festive === 'auto',
+      set: (v: boolean) => (app.settings.festive = v ? 'auto' : 'off'),
     },
     {
       id: 'auto-update',
@@ -106,18 +115,6 @@
         {/each}
       </select>
     </div>
-    <div class="field">
-      <label class="label" for="settings-festive">{t('settings.festive')}</label>
-      <select
-        id="settings-festive"
-        class="select"
-        value={app.settings.festive}
-        onchange={(e) => (app.settings.festive = e.currentTarget.value as Settings['festive'])}
-      >
-        <option value="auto">{t('settings.festiveAuto')}</option>
-        <option value="off">{t('settings.festiveOff')}</option>
-      </select>
-    </div>
     <ul class="toggles">
       {#each toggles as toggle (toggle.id)}
         <li>
@@ -125,11 +122,16 @@
             <input
               id="setting-{toggle.id}"
               type="checkbox"
+              role="switch"
               checked={toggle.checked}
+              aria-describedby={toggle.hint ? `setting-${toggle.id}-hint` : undefined}
               onchange={(e) => toggle.set(e.currentTarget.checked)}
             />
             <span>{toggle.label}</span>
           </label>
+          {#if toggle.hint}
+            <p class="hint toggle-hint" id="setting-{toggle.id}-hint">{toggle.hint}</p>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -218,12 +220,9 @@
     cursor: pointer;
   }
 
-  .toggle input {
-    flex: none;
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    accent-color: var(--brand);
+  /* The hint lines up with the label text, next to the 44 px switch. */
+  .toggle-hint {
+    margin: calc(var(--space-1) * -1) 0 var(--space-2) calc(44px + var(--space-3));
   }
 
   .hint {

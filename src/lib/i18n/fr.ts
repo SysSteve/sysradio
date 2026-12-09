@@ -177,9 +177,9 @@ export const fr: Messages = {
   'settings.general': 'Général',
   'settings.language': 'Langue',
   'settings.languageAuto': 'Comme le système',
-  'settings.festive': 'Décorations de Noël',
-  'settings.festiveAuto': 'Automatique (du 1er décembre au 6 janvier)',
-  'settings.festiveOff': 'Désactivées',
+  'settings.festive': 'Mode Noël',
+  'settings.festiveHint':
+    'Du 1er décembre au 6 janvier : neige, sapin de Noël et petit paysage d’hiver à la place du spectre.',
   'settings.autostart': 'Démarrer à l’ouverture de session (dans la zone de notification)',
   'settings.closeToTray': 'Le bouton Fermer réduit dans la zone de notification',
   'settings.resume': 'Lire la dernière station au démarrage',

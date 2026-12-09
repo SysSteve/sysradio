@@ -173,9 +173,9 @@ export const de = {
   'settings.general': 'Allgemein',
   'settings.language': 'Sprache',
   'settings.languageAuto': 'Wie das System',
-  'settings.festive': 'Weihnachtsdeko',
-  'settings.festiveAuto': 'Automatisch (1. Dezember bis 6. Januar)',
-  'settings.festiveOff': 'Aus',
+  'settings.festive': 'Weihnachtsmodus',
+  'settings.festiveHint':
+    'Vom 1. Dezember bis 6. Januar: Schnee, Christbaum und eine kleine Winterlandschaft statt des Spektrums.',
   'settings.autostart': 'Beim Anmelden starten (im Infobereich)',
   'settings.closeToTray': 'Schließen-Knopf minimiert in den Infobereich',
   'settings.resume': 'Beim Start den letzten Sender abspielen',

@@ -173,9 +173,9 @@ export const en: Messages = {
   'settings.general': 'General',
   'settings.language': 'Language',
   'settings.languageAuto': 'Same as system',
-  'settings.festive': 'Holiday decorations',
-  'settings.festiveAuto': 'Automatic (December 1 to January 6)',
-  'settings.festiveOff': 'Off',
+  'settings.festive': 'Holiday mode',
+  'settings.festiveHint':
+    'December 1 to January 6: snow, a Christmas tree and a little winter scene in place of the spectrum.',
   'settings.autostart': 'Start when you sign in (in the notification area)',
   'settings.closeToTray': 'Close button minimizes to the notification area',
   'settings.resume': 'Play the last station on startup',

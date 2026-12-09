@@ -67,7 +67,7 @@
   });
 </script>
 
-<canvas bind:this={canvas} class="viz" aria-hidden="true"></canvas>
+<canvas bind:this={canvas} class="viz" data-testid="spectrum" aria-hidden="true"></canvas>
 
 <style>
   .viz {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open } from './helpers';
+import { open, startScene } from './helpers';
 
 test.use({ locale: 'de-DE' });
 
@@ -338,49 +338,141 @@ test('sleep timer stops playback after the chosen time', async ({ page }) => {
   await expect(player.getByRole('button', { name: 'Schlaf-Timer' })).toBeVisible();
 });
 
-test.describe('holiday decorations', () => {
+test.describe('holiday mode', () => {
   const AUTO = { festive: 'auto' };
   const player = (page: Page) => page.getByRole('region', { name: 'Player' });
+  const scene = (page: Page) => page.getByTestId('winter-scene');
+  const sceneId = (page: Page) => scene(page).evaluate((el) => (el as HTMLElement).dataset.scene);
 
-  test('shown in the player during the season, with a tree in a normal window', async ({
+  test('winter scene and snow replace the spectrum, with a tree in a normal window', async ({
     page,
   }) => {
     await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
     await open(page, ['s1'], AUTO);
     await expect(player(page).getByTestId('festive')).toBeVisible();
+    await expect(player(page).getByTestId('winter-scene')).toBeVisible();
     await expect(player(page).getByTestId('festive-tree')).toBeVisible();
+    // Either or: no spectrum while the scene is there.
+    await expect(page.getByTestId('spectrum')).toHaveCount(0);
     // Never over the list or the tabs.
     await expect(page.getByRole('list', { name: 'Favoriten' }).getByTestId('festive')).toHaveCount(
       0,
     );
   });
 
-  test('the tree gives way in a very narrow window, the snow stays', async ({ page }) => {
+  test('the tree gives way in a very narrow window, scene and snow stay', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
     await open(page, ['s1'], AUTO);
     await expect(player(page).getByTestId('festive')).toBeVisible();
+    await expect(player(page).getByTestId('winter-scene')).toBeVisible();
     await expect(player(page).getByTestId('festive-tree')).toBeHidden();
   });
 
-  test('absent outside the season', async ({ page }) => {
+  test('outside the season the spectrum shows and nothing festive', async ({ page }) => {
     await page.clock.install({ time: new Date(2027, 1, 15, 12, 0) });
     await open(page, ['s1'], AUTO);
     await expect(player(page).getByRole('heading')).toBeVisible();
+    await expect(page.getByTestId('spectrum')).toBeVisible();
     await expect(page.getByTestId('festive')).toHaveCount(0);
+    await expect(page.getByTestId('winter-scene')).toHaveCount(0);
     await expect(page.getByTestId('festive-tree')).toHaveCount(0);
   });
 
-  test('absent when switched off in the settings, and the choice is kept', async ({ page }) => {
+  test('the switch toggles by keyboard, brings the spectrum back and is kept', async ({ page }) => {
     await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
     await open(page, ['s1'], AUTO);
-    await expect(page.getByTestId('festive')).toBeVisible();
+    await expect(scene(page)).toBeVisible();
     await page.getByRole('tab', { name: 'Einstellungen' }).click();
-    await page.getByLabel('Weihnachtsdeko').selectOption({ label: 'Aus' });
+    const mode = page.getByRole('switch', { name: 'Weihnachtsmodus' });
+    await expect(mode).toBeChecked();
+    await expect(mode).toHaveAccessibleDescription(/^Vom 1\. Dezember bis 6\. Januar/);
+    await mode.focus();
+    await page.keyboard.press('Space');
+    await expect(mode).not.toBeChecked();
+    await expect(scene(page)).toHaveCount(0);
     await expect(page.getByTestId('festive')).toHaveCount(0);
+    await expect(page.getByTestId('spectrum')).toBeVisible();
     await page.reload();
     await expect(player(page).getByRole('heading')).toBeVisible();
-    await expect(page.getByTestId('festive')).toHaveCount(0);
+    await expect(scene(page)).toHaveCount(0);
+    await expect(page.getByTestId('spectrum')).toBeVisible();
+    await page.getByRole('tab', { name: 'Einstellungen' }).click();
+    await expect(page.getByRole('switch', { name: 'Weihnachtsmodus' })).not.toBeChecked();
+    await page.getByRole('switch', { name: 'Weihnachtsmodus' }).focus();
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('switch', { name: 'Weihnachtsmodus' })).toBeChecked();
+    await expect(scene(page)).toBeVisible();
+    await expect(page.getByTestId('spectrum')).toHaveCount(0);
+  });
+
+  test('scenes follow the schedule: first after 20 s, then one at a time, never the same twice', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Math.random = () => 0;
+    });
+    await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+    await open(page, ['s1'], AUTO);
+    // Wait for the first frame, which starts the clock of the schedule.
+    await expect(scene(page)).toHaveAttribute('data-scene', '');
+    await page.clock.fastForward('10');
+    expect(await sceneId(page)).toBe('');
+    await page.clock.fastForward('11');
+    await expect.poll(() => sceneId(page)).toBe('dancer');
+    await page.clock.fastForward('00:15');
+    await expect.poll(() => sceneId(page)).toBe('');
+    await page.clock.fastForward('01:01');
+    await expect.poll(() => sceneId(page)).toBe('sneeze');
+  });
+
+  test('with reduced motion the landscape stays quiet: no scenes', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => {
+      Math.random = () => 0;
+    });
+    await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+    await open(page, ['s1'], AUTO);
+    await expect(scene(page)).toBeVisible();
+    await page.clock.fastForward('05:00');
+    expect(await sceneId(page)).toBeFalsy();
+    await startScene(page, 'dancer', 2);
+    expect(await sceneId(page)).toBeFalsy();
+  });
+
+  test('floating player: snow only in a low window, landscape strip and scenes in a tall one', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(() => {
+      Math.random = () => 0;
+    });
+    await context.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+    await open(page, ['s1'], AUTO);
+    const mini = await context.newPage();
+    await mini.goto('/mini.html');
+    await page.getByRole('button', { name: 'Beispielwelle Pop abspielen' }).click();
+    await expect(mini.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+    // A low window gets snow only: a landscape would sit behind the controls.
+    await mini.setViewportSize({ width: 380, height: 72 });
+    await expect(mini.getByTestId('festive')).toBeVisible();
+    await expect(mini.getByTestId('winter-scene')).toBeHidden();
+    await expect(mini.getByTestId('spectrum')).toHaveCount(0);
+    await expect(mini.getByTestId('festive-tree')).toHaveCount(0);
+    // Too low for scenes: stays quiet even after the first delay.
+    await context.clock.fastForward('00:45');
+    expect(await sceneId(mini)).toBeFalsy();
+    await startScene(mini, 'dancer', 1);
+    expect(await sceneId(mini)).toBeFalsy();
+    await mini.setViewportSize({ width: 420, height: 260 });
+    await expect(mini.getByTestId('winter-scene')).toBeVisible();
+    await startScene(mini, 'dancer', 1);
+    await expect.poll(() => sceneId(mini)).toBe('dancer');
+    // Switched off in the main window: the spectrum is back.
+    await page.getByRole('tab', { name: 'Einstellungen' }).click();
+    await page.getByRole('switch', { name: 'Weihnachtsmodus' }).uncheck();
+    await expect(mini.getByTestId('winter-scene')).toHaveCount(0);
+    await expect(mini.getByTestId('spectrum')).toBeVisible();
   });
 
   test('ends by itself when the season is over in a running app', async ({ page }) => {

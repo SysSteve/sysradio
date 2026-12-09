@@ -20,6 +20,8 @@
   import SleepTimer from './SleepTimer.svelte';
   import StationLogo from './StationLogo.svelte';
   import Visualizer from './Visualizer.svelte';
+  import WinterScene from './WinterScene.svelte';
+  import { WINTER_STRIP } from '../lib/winter-scenes';
 
   let { app }: { app: AppState } = $props();
 
@@ -75,11 +77,12 @@
   }
 </script>
 
-<section class="player" aria-label={t('player.label')}>
+<section class="player" class:festive={app.festive} aria-label={t('player.label')}>
   {#if app.festive}
+    <!-- Holiday mode: the winter scene (in its own strip) takes the place of the spectrum; snow falls in front. -->
+    <div class="festive-layer"><WinterScene /></div>
     <div class="festive-layer"><Festive /></div>
-  {/if}
-  {#if app.settings.visualizer}
+  {:else if app.settings.visualizer}
     <div class="viz-layer">
       <Visualizer {levels} active={player.status === 'playing'} />
     </div>
@@ -207,6 +210,9 @@
     >
   {/if}
 
+  <!-- Holiday mode: the landscape has its own strip below the controls. -->
+  {#if app.festive}<div class="winter-strip" style:height="{WINTER_STRIP}px"></div>{/if}
+
   <p class="visually-hidden" role="status">{announcement}</p>
 </section>
 
@@ -223,6 +229,11 @@
     background-image: linear-gradient(135deg, var(--hero-1) 0%, var(--hero-2) 100%);
     color: var(--on-hero);
     container-type: inline-size;
+  }
+
+  /* Holiday mode: the strip below the controls takes the bottom padding's place. */
+  .player.festive {
+    padding-bottom: 0;
   }
 
   .festive-layer {

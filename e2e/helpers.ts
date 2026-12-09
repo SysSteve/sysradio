@@ -37,3 +37,14 @@ export async function open(
   );
   await page.goto('/');
 }
+
+/** Starts a winter scene right away, `at` seconds in (the canvas listens for this event). */
+export async function startScene(page: Page, id: string, at = 0) {
+  await page
+    .getByTestId('winter-scene')
+    .first()
+    .evaluate((el, detail) => el.dispatchEvent(new CustomEvent('winter-scene', { detail })), {
+      id,
+      at,
+    });
+}

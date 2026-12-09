@@ -174,9 +174,9 @@ export const es: Messages = {
   'settings.general': 'General',
   'settings.language': 'Idioma',
   'settings.languageAuto': 'Igual que el sistema',
-  'settings.festive': 'Decoración navideña',
-  'settings.festiveAuto': 'Automática (del 1 de diciembre al 6 de enero)',
-  'settings.festiveOff': 'Desactivada',
+  'settings.festive': 'Modo navideño',
+  'settings.festiveHint':
+    'Del 1 de diciembre al 6 de enero: nieve, un árbol de Navidad y un pequeño paisaje invernal en lugar del espectro.',
   'settings.autostart': 'Iniciar al iniciar sesión (en el área de notificación)',
   'settings.closeToTray': 'El botón Cerrar minimiza al área de notificación',
   'settings.resume': 'Reproducir la última emisora al iniciar',

@@ -13,6 +13,8 @@
   import Festive from './components/Festive.svelte';
   import StationLogo from './components/StationLogo.svelte';
   import Visualizer from './components/Visualizer.svelte';
+  import WinterScene from './components/WinterScene.svelte';
+  import { WINTER_STRIP } from './lib/winter-scenes';
   import { translator } from './lib/i18n';
   import { actionFor, ariaKeys, bindingParts } from './lib/keybindings';
   import type { Platform } from './lib/platform';
@@ -87,12 +89,13 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<main class="mini" aria-label={t('mini.label')}>
+<main class="mini" class:festive={snap?.festive} aria-label={t('mini.label')}>
   <div class="bg" data-tauri-drag-region></div>
   {#if snap?.festive}
+    <!-- The landscape only shows in a tall window, where it gets its own strip below the controls. -->
+    <div class="festive-layer winter-layer" aria-hidden="true"><WinterScene /></div>
     <div class="festive-layer" aria-hidden="true"><Festive /></div>
-  {/if}
-  {#if snap?.visualizer}
+  {:else if snap?.visualizer}
     <div class="viz-layer" aria-hidden="true">
       <Visualizer {levels} active={snap.status === 'playing'} bars={24} />
     </div>
@@ -181,6 +184,8 @@
     </button>
   </div>
 
+  <div class="strip" style:height="{WINTER_STRIP}px" aria-hidden="true"></div>
+
   <div class="window">
     {#if snap?.updateVersion}
       <button
@@ -248,6 +253,16 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
+  }
+
+  /* Low windows: only snow. A landscape would sit behind the controls. */
+  .winter-layer {
+    display: none;
+  }
+
+  .strip {
+    display: none;
+    grid-area: strip;
   }
 
   .viz-layer {
@@ -471,6 +486,26 @@
     }
     .name {
       font-size: var(--font-size-lg);
+    }
+  }
+
+  /* Tall enough for the winter strip below the controls. */
+  @container (min-height: 230px) {
+    .mini.festive {
+      grid-template-areas:
+        'logo info window'
+        'controls controls controls'
+        'strip strip strip';
+      grid-template-rows: auto auto 1fr;
+      align-content: stretch;
+      padding-bottom: 0;
+    }
+    .mini.festive .strip {
+      display: block;
+      align-self: end;
+    }
+    .mini.festive .winter-layer {
+      display: block;
     }
   }
 </style>
