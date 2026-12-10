@@ -42,8 +42,13 @@ jobs:
         if: startsWith(matrix.os, 'ubuntu-')
         run: |
           sudo apt-get update
+          # libgstreamer1.0-dev needs libunwind-dev, which conflicts with the LLVM libunwind-<n>-dev
+          # packages that the runner image ships. The build does not use them.
+          dpkg-query -W -f '${Package} ${Version}\n' 'libunwind*' 2>/dev/null || true
+          llvm_unwind=$(dpkg-query -W -f '${Package}\n' 'libunwind-[0-9]*-dev' 2>/dev/null || true)
+          if [ -n "$llvm_unwind" ]; then sudo apt-get remove -y $llvm_unwind; fi
           sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf \
+            libunwind-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
             gstreamer1.0-libav gstreamer1.0-pulseaudio
