@@ -6,6 +6,8 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
 ### Added
 
 - Linux: SysRadio comes as an AppImage, a deb and an rpm package, each for x86_64 and aarch64.
@@ -210,7 +212,8 @@ All notable changes to SysRadio. The format follows
 First version: search, favorites, history, now playing, tray, media keys, autostart, English
 and German.
 
-[Unreleased]: https://github.com/SysSteve/sysradio/compare/v0.3.7...HEAD
+[Unreleased]: https://github.com/SysSteve/sysradio/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/SysSteve/sysradio/releases/tag/v1.0.0
 [0.3.7]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.7
 [0.3.6]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.6
 [0.3.5]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.5
