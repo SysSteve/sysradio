@@ -18,6 +18,7 @@ describe('i18n', () => {
     expect(resolveLocale('auto', 'de-AT')).toBe('de');
     expect(resolveLocale('auto', 'fr-CA')).toBe('fr');
     expect(resolveLocale('auto', 'es-EC')).toBe('es');
+    expect(resolveLocale('auto', 'tr-TR')).toBe('tr');
     expect(resolveLocale('auto', 'it-IT')).toBe('en');
     expect(resolveLocale('de', 'en-US')).toBe('de');
   });

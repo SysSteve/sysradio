@@ -271,6 +271,9 @@ export const de = {
   'tray.idle': 'SysRadio – kein Sender',
   'tray.miniOff': 'Volles Fenster',
 
+  'startup.title': 'SysRadio konnte nicht starten',
+  'startup.hint': 'Bitte schick diesen Text an den Entwickler (Issue auf GitHub):',
+
   'webview.title': 'Die WebView auf diesem Gerät ist zu alt',
   'webview.text': (version: number) =>
     `Hier läuft Version ${version}, SysRadio braucht 105 oder neuer. Aktualisiere „Android System WebView“ im Play Store oder spiel die Systemupdates deines Geräts ein. Bis dahin kann die Oberfläche fehlerhaft aussehen.`,

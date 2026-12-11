@@ -34,8 +34,8 @@ Guidelines:
 
 - **Accessibility is required** (WCAG 2.2 AA): everything works with the keyboard, has a
   visible focus and a label; new views go into `e2e/a11y.spec.ts`.
-- **Texts** live in `src/lib/i18n/` (German is the source; English, Spanish and French must
-  have every key). Never write user-facing text directly into components.
+- **Texts** live in `src/lib/i18n/`. German is the source and every translation must have
+  every key. Never write user-facing text directly into components.
 - **Design** uses the tokens in `brand/tokens.json` (`pnpm tokens` regenerates the CSS).
 - **Privacy:** no tracking, no analytics, no new network services without discussion.
 - Code, comments and commit messages in English.
