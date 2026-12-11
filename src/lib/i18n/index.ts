@@ -3,8 +3,12 @@ import { de, type MessageKey, type Messages } from './de';
 import { en } from './en';
 import { es } from './es';
 import { fr } from './fr';
+import { tr } from './tr';
 
-export const languages = { de, en, es, fr } satisfies Record<Exclude<Language, 'auto'>, Messages>;
+export const languages = { de, en, es, fr, tr } satisfies Record<
+  Exclude<Language, 'auto'>,
+  Messages
+>;
 export type Locale = keyof typeof languages;
 
 /** Names of the languages in themselves, for the language picker. */
@@ -13,6 +17,7 @@ export const languageNames: Record<Locale, string> = {
   en: 'English',
   es: 'Español',
   fr: 'Français',
+  tr: 'Türkçe',
 };
 
 /** `auto` follows the system language when SysRadio speaks it, English otherwise. */

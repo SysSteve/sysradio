@@ -240,6 +240,16 @@ test('languages: Spanish and French, saved', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Favoris' })).toBeVisible();
 });
 
+test('switching to Turkish persists after reload', async ({ page }) => {
+  await open(page);
+  await page.getByRole('tab', { name: 'Einstellungen' }).click();
+  await page.getByLabel('Sprache').selectOption({ label: 'Türkçe' });
+  await expect(page.getByRole('tab', { name: 'Ayarlar' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+  await expect(page.getByRole('tab', { name: 'Favoriler' })).toBeVisible();
+});
+
 test('floating player mirrors and controls the main window', async ({ page, context }) => {
   await open(page, ['s1', 's2']);
   const mini = await context.newPage();

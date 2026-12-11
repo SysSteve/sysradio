@@ -60,7 +60,7 @@ export function restoreSettings(raw: unknown, defaults: Settings = defaultSettin
     closeToTray: bool('closeToTray'),
     alwaysOnTop: bool('alwaysOnTop'),
     mini: bool('mini'),
-    language: ['de', 'en', 'es', 'fr'].includes(value.language as string)
+    language: ['de', 'en', 'es', 'fr', 'tr'].includes(value.language as string)
       ? (value.language as Settings['language'])
       : 'auto',
     festive: value.festive === 'off' ? 'off' : 'auto',

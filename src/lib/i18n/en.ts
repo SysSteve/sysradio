@@ -270,6 +270,9 @@ export const en: Messages = {
   'tray.idle': 'SysRadio – no station',
   'tray.miniOff': 'Full window',
 
+  'startup.title': 'SysRadio could not start',
+  'startup.hint': 'Please send this text to the developer (an issue on GitHub):',
+
   'webview.title': 'The WebView on this device is too old',
   'webview.text': (version) =>
     `This device runs version ${version}, and SysRadio needs 105 or later. Update “Android System WebView” in the Play Store or install your device’s system updates. Until then, parts of the app may look wrong.`,

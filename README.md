@@ -90,7 +90,7 @@ On iPhone, you can [build it yourself](#iphone-build-it-yourself).
   notification, on the lock screen and on Bluetooth devices.
 - **TV:** on Fire TV and Android TV, a large layout you operate with the remote.
 - **Accessible:** built and tested for WCAG 2.2 AA (screen readers, keyboard, contrast).
-- **Languages:** English, German, Spanish and French.
+- **Languages:** English, German, Spanish, French and Turkish.
 - **Private:** SysRadio collects no data. Favorites and settings stay on your device; see
   [PRIVACY.md](PRIVACY.md) for the services it connects to.
 

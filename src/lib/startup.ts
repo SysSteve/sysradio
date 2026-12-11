@@ -23,18 +23,22 @@ export function endBoot() {
   delete document.documentElement.dataset.booting;
 }
 
+function startupTranslator() {
+  const locale = resolveLocale('auto', navigator.language);
+  document.documentElement.lang = locale;
+  return translator(locale);
+}
+
 export function showStartupError(error: unknown) {
   endBoot();
   const text = reportError(error);
-  const german = navigator.language.toLowerCase().startsWith('de');
+  const t = startupTranslator();
   const main = document.createElement('main');
   main.className = 'startup-error';
   const title = document.createElement('h1');
-  title.textContent = german ? 'SysRadio konnte nicht starten' : 'SysRadio could not start';
+  title.textContent = t('startup.title');
   const hint = document.createElement('p');
-  hint.textContent = german
-    ? 'Bitte schick diesen Text an den Entwickler (Issue auf GitHub):'
-    : 'Please send this text to the developer (an issue on GitHub):';
+  hint.textContent = t('startup.hint');
   const details = document.createElement('pre');
   details.textContent = text;
   details.tabIndex = 0;
@@ -59,7 +63,7 @@ export function watchErrors() {
  */
 export function showOutdatedWebView(version: number, onContinue: () => void) {
   endBoot();
-  const t = translator(resolveLocale('auto', navigator.language));
+  const t = startupTranslator();
   const main = document.createElement('main');
   main.className = 'startup-notice';
   const title = document.createElement('h1');
