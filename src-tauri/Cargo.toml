@@ -3,7 +3,7 @@ members = [".", "crates/streamproxy", "../plugins/media"]
 
 [workspace.package]
 edition = "2021"
-version = "1.0.0"
+version = "1.1.0"
 publish = false
 license = "MIT"
 repository = "https://github.com/SysSteve/sysradio"

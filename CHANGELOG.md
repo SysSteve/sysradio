@@ -6,10 +6,17 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
 ### Added
 
-- Turkish. SysRadio picks it up from the system language, or you choose Türkçe in Settings.
-  The two startup error messages are translated now too.
+- Turkish, contributed by @mrt-l. SysRadio picks it up from the system language, or you choose
+  Türkçe in Settings. The two messages shown when SysRadio cannot start are translated now too.
+
+### Changed
+
+- Updated the `cookie` library to 0.18.3. SysRadio does not use the part of it that the
+  security advisory is about.
 
 ## [1.0.0] - 2026-12-10
 
@@ -217,7 +224,8 @@ All notable changes to SysRadio. The format follows
 First version: search, favorites, history, now playing, tray, media keys, autostart, English
 and German.
 
-[Unreleased]: https://github.com/SysSteve/sysradio/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/SysSteve/sysradio/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/SysSteve/sysradio/releases/tag/v1.1.0
 [1.0.0]: https://github.com/SysSteve/sysradio/releases/tag/v1.0.0
 [0.3.7]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.7
 [0.3.6]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.6
