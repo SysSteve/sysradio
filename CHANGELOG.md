@@ -6,6 +6,11 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Turkish. SysRadio picks it up from the system language, or you choose Türkçe in Settings.
+  The two startup error messages are translated now too.
+
 ## [1.0.0] - 2026-12-10
 
 ### Added
