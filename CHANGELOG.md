@@ -6,6 +6,11 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Phones, tablets and TVs: the volume slider and mute button are gone. The device's volume keys
+  or the TV remote set the volume, and SysRadio always plays at full volume there.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added
