@@ -181,9 +181,11 @@ Store or the Amazon Appstore yet.
   or from a computer with `adb install`. The TV also asks to allow installing unknown apps
   for that app.
 - **Find it on Fire TV:** Fire TV does not put apps from outside the Amazon Appstore on the
-  home screen by itself. Open **Apps** on the home screen, then **See all**; SysRadio is near
-  the end of the list. To keep it in front, highlight it, press the menu button (☰) on the
-  remote and move it to the front (the exact wording depends on the Fire TV software version).
+  home screen by itself. Hold the **Home** button for about two seconds and choose **Apps**
+  (on older Fire TV software: **Apps**, then **See all**); SysRadio is near the end of the
+  list. Some Fire TV versions show such apps with an empty or gray tile. To keep it in front,
+  highlight it, press the menu button (☰) and pin or move it to the front (the wording depends
+  on the Fire TV software version).
 
 When a new version is out, SysRadio shows a notice; **View** opens the release page. Install
 the new APK over the old one, without uninstalling first: favorites and settings stay. An

@@ -6,10 +6,16 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-12
+
 ### Changed
 
 - Phones, tablets and TVs: the volume slider and mute button are gone. The device's volume keys
   or the TV remote set the volume, and SysRadio always plays at full volume there.
+
+### Added
+
+- The README explains where to find SysRadio on Fire TV and how to put it on the home screen.
 
 ## [1.1.0] - 2026-12-11
 
@@ -229,7 +235,8 @@ All notable changes to SysRadio. The format follows
 First version: search, favorites, history, now playing, tray, media keys, autostart, English
 and German.
 
-[Unreleased]: https://github.com/SysSteve/sysradio/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/SysSteve/sysradio/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/SysSteve/sysradio/releases/tag/v1.1.1
 [1.1.0]: https://github.com/SysSteve/sysradio/releases/tag/v1.1.0
 [1.0.0]: https://github.com/SysSteve/sysradio/releases/tag/v1.0.0
 [0.3.7]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.7
