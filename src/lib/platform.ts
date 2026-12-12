@@ -41,6 +41,8 @@ export interface Capabilities {
   spectrum: boolean;
   /** `web`: the UI feeds the Media Session API; `native`: a native player does. */
   mediaControls: 'web' | 'native';
+  /** The app has its own volume and mute; where hardware keys or the TV remote set it, it has not. */
+  appVolume: boolean;
 }
 
 /** The full desktop feature set (Windows, macOS, a plain browser). */
@@ -57,6 +59,7 @@ export const DESKTOP_CAPABILITIES: Capabilities = {
   equalizer: true,
   spectrum: true,
   mediaControls: 'web',
+  appVolume: true,
 };
 
 /** Phone or TV: none of the desktop window features. */
@@ -70,6 +73,7 @@ const MOBILE_CAPABILITIES: Capabilities = {
   globalShortcuts: 'no',
   keyboardShortcuts: false,
   updates: 'notify',
+  appVolume: false,
 };
 
 /** `?simulate=phone|tv|wayland|notify` in the browser variant; anything else changes nothing. */

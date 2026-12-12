@@ -145,8 +145,9 @@ export class AppState {
     this.settings = lib.restoreSettings(settings, lib.platformDefaults(this.platform.capabilities));
     this.library = lib.restoreLibrary(library);
     this.tab = this.library.favorites.length > 0 ? 'favorites' : 'search';
-    this.player.setVolume(this.settings.volume);
-    this.player.setMuted(this.settings.muted);
+    // Where hardware keys or the TV remote own the volume (phone, tablet, TV): playback always runs at full, saved values stay untouched.
+    this.player.setVolume(this.volumeLocked ? 1 : this.settings.volume);
+    this.player.setMuted(this.volumeLocked ? false : this.settings.muted);
     this.#applyEq();
     await Promise.allSettled([
       this.platform.setCloseToTray(this.settings.closeToTray),
@@ -280,13 +281,20 @@ export class AppState {
     if (station) this.player.play(station);
   }
 
+  /** The device's own volume is the only one; the app neither shows nor changes its own there. */
+  get volumeLocked() {
+    return !this.platform.capabilities.appVolume;
+  }
+
   setVolume(volume: number) {
+    if (this.volumeLocked) return;
     this.player.setVolume(volume);
     this.settings.volume = this.player.volume;
     this.settings.muted = this.player.muted;
   }
 
   setMuted(muted: boolean) {
+    if (this.volumeLocked) return;
     this.player.setMuted(muted);
     this.settings.muted = muted;
   }

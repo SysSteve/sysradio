@@ -35,6 +35,7 @@ describe('simulatedCapabilities', () => {
       equalizer: true,
       spectrum: true,
       mediaControls: 'web',
+      appVolume: true,
     });
   });
 

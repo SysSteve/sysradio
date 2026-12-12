@@ -160,36 +160,38 @@
       <SkipForward size={20} aria-hidden="true" />
     </button>
 
-    <div class="volume-group">
-      <button
-        class="hero-btn"
-        aria-label={player.muted ? t('player.unmute') : t('player.mute')}
-        aria-keyshortcuts={keys('mute')}
-        use:tooltip={tip('mute', player.muted ? t('player.unmute') : t('player.mute'))}
-        onclick={() => app.setMuted(!player.muted)}
-      >
-        {#if player.muted || player.volume === 0}
-          <VolumeOff size={20} aria-hidden="true" />
-        {:else}
-          <Volume size={20} aria-hidden="true" />
-        {/if}
-      </button>
-      <input
-        class="volume"
-        type="range"
-        min="0"
-        max="100"
-        step={caps.form === 'tv' ? 5 : 1}
-        value={volumePercent}
-        aria-label={t('player.volume')}
-        aria-valuetext="{volumePercent} %"
-        aria-keyshortcuts={[keys('volumeUp'), keys('volumeDown')].filter(Boolean).join(' ') ||
-          undefined}
-        use:tooltip={{ text: `${t('player.volume')} ${volumePercent} %`, keys: volumeKeys }}
-        oninput={(e) => app.setVolume(Number(e.currentTarget.value) / 100)}
-        style:--fill="{player.muted ? 0 : volumePercent}%"
-      />
-    </div>
+    {#if caps.appVolume}
+      <div class="volume-group">
+        <button
+          class="hero-btn"
+          aria-label={player.muted ? t('player.unmute') : t('player.mute')}
+          aria-keyshortcuts={keys('mute')}
+          use:tooltip={tip('mute', player.muted ? t('player.unmute') : t('player.mute'))}
+          onclick={() => app.setMuted(!player.muted)}
+        >
+          {#if player.muted || player.volume === 0}
+            <VolumeOff size={20} aria-hidden="true" />
+          {:else}
+            <Volume size={20} aria-hidden="true" />
+          {/if}
+        </button>
+        <input
+          class="volume"
+          type="range"
+          min="0"
+          max="100"
+          step={1}
+          value={volumePercent}
+          aria-label={t('player.volume')}
+          aria-valuetext="{volumePercent} %"
+          aria-keyshortcuts={[keys('volumeUp'), keys('volumeDown')].filter(Boolean).join(' ') ||
+            undefined}
+          use:tooltip={{ text: `${t('player.volume')} ${volumePercent} %`, keys: volumeKeys }}
+          oninput={(e) => app.setVolume(Number(e.currentTarget.value) / 100)}
+          style:--fill="{player.muted ? 0 : volumePercent}%"
+        />
+      </div>
+    {/if}
 
     <div class="window-group">
       <SleepTimer {app} />
@@ -521,8 +523,7 @@
   }
 
   /*
-   * TV: a narrow column read from afar. Names get two lines instead of an ellipsis, and the
-   * volume takes its own row so the slider is long enough to aim at.
+   * TV: a narrow column read from afar. Names get two lines instead of an ellipsis.
    */
   :global(:root[data-form='tv']) :is(.name, .line-text) {
     display: -webkit-box;
@@ -592,53 +593,23 @@
     transform: scale(1.05);
   }
 
-  :global(:root[data-form='tv']) .controls {
-    flex-wrap: wrap;
-    row-gap: var(--space-2);
-  }
-
-  :global(:root[data-form='tv']) .volume-group {
-    order: 1;
-    flex-basis: 100%;
-    margin-inline-start: 0;
-  }
-
-  :global(:root[data-form='tv']) .window-group {
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .window-group {
     margin-inline-start: auto;
-  }
-
-  :global(:root:is([data-form='phone'], [data-form='tv'])) .volume {
-    height: var(--size-touch);
   }
 
   :global(:root:is([data-form='phone'], [data-form='tv'])) .retry {
     min-height: var(--size-touch);
   }
 
-  /* Narrow window: window buttons move out, the slider keeps its room. */
+  /* Narrow window: window buttons move out. */
   @media (max-width: 359px) {
     .window-group {
       display: none;
     }
 
-    /*
-     * Narrow phones have no window buttons, only the sleep timer, and it has to stay: the
-     * volume takes its own row below the transport buttons (as on TV), the timer stays on top.
-     */
-    :global(:root[data-form='phone']) .controls {
-      flex-wrap: wrap;
-      row-gap: var(--space-1);
-    }
-
-    :global(:root[data-form='phone']) .volume-group {
-      order: 1;
-      flex-basis: 100%;
-      margin-inline-start: 0;
-    }
-
+    /* Narrow phones have no window buttons, only the sleep timer, and it has to stay. */
     :global(:root[data-form='phone']) .window-group {
       display: flex;
-      margin-inline-start: auto;
     }
   }
 </style>

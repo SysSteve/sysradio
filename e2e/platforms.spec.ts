@@ -29,6 +29,8 @@ test('desktop without simulation keeps every window control', async ({ page }) =
   await expect(page.locator('html')).toHaveAttribute('data-form', 'desktop');
   await expect(page.getByRole('button', { name: 'Immer im Vordergrund' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Floating Player' })).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Lautstärke' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Stumm schalten/ })).toBeVisible();
   await page.getByRole('tab', { name: 'Einstellungen' }).click();
   await expect(page.getByRole('switch', { name: /Beim Anmelden starten/ })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Systemweit' })).toBeVisible();
@@ -47,6 +49,8 @@ test.describe('phone', () => {
         .first()
         .tap();
       await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+      await expect(page.getByRole('slider', { name: 'Lautstärke' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /Stumm/ })).toHaveCount(0);
       await shot(page, 'phone-favorites', scheme);
 
       // Every target in the player and the list takes a finger (44 px); no tooltip on touch.
@@ -93,13 +97,14 @@ test.describe('phone', () => {
       await expectNoDesktopControls(page);
       await shot(page, 'phone-settings', scheme);
 
-      // Narrowest phone: no sideways scrolling, and the sleep timer is still there (the volume
-      // takes its own row below the transport buttons).
+      // Narrowest phone: no sideways scrolling, and the sleep timer is still there. The
+      // hardware keys set the volume: no slider, no mute button.
       await page.setViewportSize({ width: 320, height: 640 });
       expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(320);
       await page.getByRole('tab', { name: 'Favoriten' }).tap();
       await expect(page.getByRole('button', { name: 'Schlaf-Timer' })).toBeVisible();
-      await expect(page.getByRole('slider', { name: 'Lautstärke' })).toBeVisible();
+      await expect(page.getByRole('slider', { name: 'Lautstärke' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /Stumm/ })).toHaveCount(0);
       await shot(page, 'phone-narrow', scheme);
       await page.getByRole('button', { name: 'Schlaf-Timer' }).tap();
       await expect(page.getByRole('radio', { name: '30 Minuten' })).toBeInViewport();
@@ -232,6 +237,25 @@ test.describe('tv', () => {
       );
       expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(960);
     });
+
+  test('tv: no app volume, the TV remote owns it (slider and mute button are absent)', async ({
+    page,
+  }) => {
+    // A quiet volume saved by an older version must not matter.
+    await open(
+      page,
+      ['s1', 's2'],
+      { lastStationId: 's2', volume: 0.3, muted: true },
+      '/?simulate=tv',
+    );
+    await expect(page.locator('html')).toHaveAttribute('data-form', 'tv');
+    await expect(page.locator('.player')).toBeVisible();
+    await expect(page.getByRole('slider', { name: 'Lautstärke' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Stumm/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Abspielen', exact: true })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Stopp' })).toBeVisible();
+  });
 
   test('tv: nothing selected, the focus starts on the first station', async ({ page }) => {
     await open(page, ['s1', 's2'], {}, '/?simulate=tv');
