@@ -6,6 +6,12 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Song history shows the last 100 titles with the station and time. Use the heart in the
+  player or history to save a song to Favorites. You can turn off song history in Settings.
+- Search for a song on Spotify, Apple Music or YouTube from either list.
+
 ## [1.1.1] - 2026-12-12
 
 ### Changed

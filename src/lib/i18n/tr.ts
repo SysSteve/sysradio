@@ -76,8 +76,26 @@ export const tr: Messages = {
   'custom.error.logo': 'Logo adresi http:// veya https:// ile başlamalı.',
 
   'recent.empty': 'Son dinlediğin istasyonlar burada görünür.',
-  'recent.clear': 'Geçmişi temizle',
-  'recent.cleared': 'Geçmiş temizlendi.',
+  'recent.clear': 'İstasyon geçmişini temizle',
+  'recent.cleared': 'İstasyon geçmişi temizlendi.',
+
+  'songs.stations': 'İstasyonlar',
+  'songs.history': 'Şarkı geçmişi',
+  'songs.liked': 'Beğenilen şarkılar',
+  'songs.remember': 'Şarkı geçmişini kaydet',
+  'songs.empty': 'İstasyonların bildirdiği son 100 şarkı burada görünür.',
+  'songs.disabled': 'Şarkı geçmişi ayarlarda kapalı.',
+  'songs.emptyLiked':
+    'Bir şarkıyı kaydetmek için oynatıcıdaki veya şarkı geçmişindeki kalbe dokun.',
+  'songs.like': (title) => `${title} şarkısını beğen`,
+  'songs.unlike': (title) => `${title} şarkısını beğenilenlerden kaldır`,
+  'songs.added': (title) => `${title} beğenilen şarkılara eklendi.`,
+  'songs.removed': (title) => `${title} beğenilen şarkılardan kaldırıldı.`,
+  'songs.clear': 'Şarkı geçmişini temizle',
+  'songs.cleared': 'Şarkı geçmişi temizlendi.',
+  'songs.search': (title) => `${title} şarkısını ara`,
+  'songs.searchOn': 'Şarkıyı şurada ara',
+  'songs.error': 'Arama açılamadı.',
 
   'search.label': 'İstasyon ara',
   'search.placeholder': 'İstasyon adı, ör. TRT FM',

@@ -75,8 +75,26 @@ export const de = {
   'custom.error.logo': 'Die Logo-Adresse muss mit http:// oder https:// beginnen.',
 
   'recent.empty': 'Hier erscheinen die Sender, die du zuletzt gehört hast.',
-  'recent.clear': 'Verlauf leeren',
-  'recent.cleared': 'Verlauf geleert.',
+  'recent.clear': 'Senderverlauf leeren',
+  'recent.cleared': 'Senderverlauf geleert.',
+
+  'songs.stations': 'Sender',
+  'songs.history': 'Songverlauf',
+  'songs.liked': 'Lieblingssongs',
+  'songs.remember': 'Songverlauf speichern',
+  'songs.empty': 'Hier erscheinen die letzten 100 Titel, die deine Sender übermitteln.',
+  'songs.disabled': 'Der Songverlauf ist in den Einstellungen ausgeschaltet.',
+  'songs.emptyLiked':
+    'Tippe beim Hören oder im Songverlauf auf das Herz, um einen Song zu speichern.',
+  'songs.like': (title: string) => `${title} als Lieblingssong markieren`,
+  'songs.unlike': (title: string) => `${title} aus den Lieblingssongs entfernen`,
+  'songs.added': (title: string) => `${title} zu den Lieblingssongs hinzugefügt.`,
+  'songs.removed': (title: string) => `${title} aus den Lieblingssongs entfernt.`,
+  'songs.clear': 'Songverlauf leeren',
+  'songs.cleared': 'Songverlauf geleert.',
+  'songs.search': (title: string) => `${title} suchen`,
+  'songs.searchOn': 'Song suchen bei',
+  'songs.error': 'Die Suche konnte nicht geöffnet werden.',
 
   'search.label': 'Sender suchen',
   'search.placeholder': 'Name, z. B. Bayern 3',

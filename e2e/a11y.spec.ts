@@ -69,6 +69,37 @@ const VIEWS: {
     },
   },
   {
+    name: 'song history',
+    favorites: ['s1'],
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Beispielwelle Pop abspielen' }).click();
+      await page.getByRole('tab', { name: 'Verlauf' }).click();
+      await page.getByRole('button', { name: 'Songverlauf', exact: true }).click();
+      await expect(page.getByRole('list', { name: 'Songverlauf' })).toBeVisible();
+    },
+  },
+  {
+    name: 'liked songs',
+    favorites: ['s1'],
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Beispielwelle Pop abspielen' }).click();
+      await page.getByRole('button', { name: /als Lieblingssong markieren/ }).click();
+      await page.getByRole('button', { name: 'Lieblingssongs' }).click();
+      await expect(page.getByRole('list', { name: 'Lieblingssongs' })).toBeVisible();
+    },
+  },
+  {
+    name: 'song search dialog',
+    favorites: ['s1'],
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Beispielwelle Pop abspielen' }).click();
+      await page.getByRole('tab', { name: 'Verlauf' }).click();
+      await page.getByRole('button', { name: 'Songverlauf', exact: true }).click();
+      await page.getByRole('button', { name: /Beispieltitel suchen/ }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+  },
+  {
     name: 'equalizer with name error',
     prepare: async (page) => {
       await page.getByRole('tab', { name: 'Equalizer' }).click();

@@ -15,6 +15,14 @@ import * as lib from './library';
 import { NativePlayer } from './native-player.svelte';
 import { Player, type AudioLike, type PlayerLike } from './player.svelte';
 import type { Platform } from './platform';
+import {
+  addToHistory,
+  restoreSongs,
+  songFromTitle,
+  songKey,
+  SONG_HISTORY_LIMIT,
+  type Song,
+} from './songs';
 import type {
   KeyBinding,
   LibraryData,
@@ -59,6 +67,13 @@ export type UpdateStatus =
 export class AppState {
   settings = $state<Settings>(structuredClone(lib.defaultSettings));
   library = $state<LibraryData>({ ...lib.emptyLibrary });
+  songHistory = $state.raw<Song[]>([]);
+  likedSongs = $state.raw<Song[]>([]);
+  currentSong = $derived.by(() => {
+    const { station, status, title } = this.player;
+    return station && status === 'playing' ? songFromTitle(title, station.name, Date.now()) : null;
+  });
+  likedTitles = $derived(new Set(this.likedSongs.map((song) => songKey(song.title))));
   tab = $state<Tab>('favorites');
   notice = $state<Notice | null>(null);
   ready = $state(false);
@@ -138,12 +153,16 @@ export class AppState {
   }
 
   async init() {
-    const [settings, library] = await Promise.all([
+    const [settings, library, history, likes] = await Promise.all([
       this.platform.load('settings'),
       this.platform.load('library'),
+      this.platform.load('songHistory'),
+      this.platform.load('likedSongs'),
     ]);
     this.settings = lib.restoreSettings(settings, lib.platformDefaults(this.platform.capabilities));
     this.library = lib.restoreLibrary(library);
+    this.songHistory = restoreSongs(history, false);
+    this.likedSongs = restoreSongs(likes, true);
     this.tab = this.library.favorites.length > 0 ? 'favorites' : 'search';
     // Where hardware keys or the TV remote own the volume (phone, tablet, TV): playback always runs at full, saved values stay untouched.
     this.player.setVolume(this.volumeLocked ? 1 : this.settings.volume);
@@ -225,6 +244,46 @@ export class AppState {
     const index = this.library.favorites.findIndex((s) => s.id === id);
     const station = this.library.favorites[index];
     if (station) this.announcement = this.t('list.moved', station.name, index + 1);
+  }
+
+  rememberSong(song: Song) {
+    this.songHistory = addToHistory(this.songHistory, song);
+  }
+
+  clearSongHistory() {
+    const previous = this.songHistory;
+    this.songHistory = [];
+    this.notice = {
+      text: this.t('songs.cleared'),
+      undo: () => {
+        this.songHistory = [...this.songHistory, ...previous].slice(0, SONG_HISTORY_LIMIT);
+      },
+    };
+  }
+
+  isLiked(song: Song) {
+    return this.likedTitles.has(songKey(song.title));
+  }
+
+  toggleLike(song: Song) {
+    const key = songKey(song.title);
+    const index = this.likedSongs.findIndex((s) => songKey(s.title) === key);
+    if (index < 0) {
+      this.likedSongs = [song, ...this.likedSongs];
+      this.notice = { text: this.t('songs.added', song.title) };
+      return;
+    }
+    const removed = this.likedSongs[index]!;
+    this.likedSongs = this.likedSongs.filter((_, i) => i !== index);
+    this.notice = {
+      text: this.t('songs.removed', song.title),
+      undo: () => {
+        if (this.isLiked(removed)) return;
+        const songs = [...this.likedSongs];
+        songs.splice(index, 0, removed);
+        this.likedSongs = songs;
+      },
+    };
   }
 
   clearRecent() {

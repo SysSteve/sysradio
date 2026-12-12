@@ -3,14 +3,18 @@
 SysRadio does not collect, store or send personal data to the SysRadio project. There is no
 account, no analytics, no tracking and no advertising.
 
-Your favorites, history and settings are stored only on your device, in SysRadio's app data
-folder, and on Android also in Android's own backup if you use it (see below). Uninstalling
-SysRadio and deleting that folder removes them.
+SysRadio saves your favorite stations, liked songs, station and song history and settings
+in the app data folder on your device. Android can also back up this data (see below).
+Uninstalling SysRadio and deleting that folder removes it.
+
+Song history saves the last 100 titles reported by stations, along with the station name
+and time. You can turn off new entries in Settings. Clearing song history leaves your
+liked songs and station history intact.
 
 ## Android backup
 
 On Android, SysRadio allows Android's own backup (Auto Backup) for exactly one file: the one
-that holds your favorites, history and settings (`sysradio.json`). Logs and caches are
+that holds your favorites, liked songs, history and settings (`sysradio.json`). Logs and caches are
 excluded. If backup is turned on in your device's settings, Android copies this file to the
 backup of your Google account and restores it when you reinstall SysRadio or move to a new
 device; with device-to-device transfer, the file goes directly to the new device. The backup is
@@ -29,6 +33,10 @@ your IP address.
 | The radio stations themselves                                            | when you play a station                                              | a normal request for the stream and the station's logo                                                            |
 | GitHub (`github.com`, `api.github.com`)                                  | on start and every six hours, and when you click "Check for updates" | a request for the latest version (the release's `latest.json`); when you update, the download                     |
 | Stream addresses you add yourself                                        | when you add or play them                                            | a normal request for the stream                                                                                   |
+
+When you choose Spotify, Apple Music or YouTube in the song search dialog, SysRadio opens
+a search on that service with the full title supplied by the station. Listening to a song
+or liking it does not contact those services.
 
 Automatic update checks can be turned off under Settings ("Check for updates automatically").
 The check is the same on every system. Where SysRadio does not install updates itself (deb and
