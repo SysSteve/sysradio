@@ -125,6 +125,7 @@
       {/if}
       <button
         class="main"
+        data-start-focus={mode === 'favorites' && i === 0 ? '' : undefined}
         aria-label={t('list.play', station.name)}
         aria-current={current ? 'true' : undefined}
         onclick={() => app.player.play(station)}

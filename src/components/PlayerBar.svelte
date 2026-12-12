@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Heart from '@lucide/svelte/icons/heart';
   import LoaderCircle from '@lucide/svelte/icons/loader-circle';
   import PictureInPicture from '@lucide/svelte/icons/picture-in-picture-2';
   import Pin from '@lucide/svelte/icons/pin';
@@ -109,16 +110,33 @@
       </p>
     </div>
     {#if app.festive}<div class="tree-slot"><FestiveTree /></div>{/if}
-    <button
-      class="hero-btn star"
-      aria-label={t('player.favoriteAdd')}
-      aria-pressed={favorite}
-      disabled={!station}
-      use:tooltip={{ text: t('player.favoriteAdd') }}
-      onclick={() => station && app.toggleFavorite(station)}
-    >
-      <Star size={22} fill={favorite ? 'currentColor' : 'none'} aria-hidden="true" />
-    </button>
+    <div class="save">
+      <button
+        class="hero-btn"
+        aria-label={t('player.favoriteAdd')}
+        aria-pressed={favorite}
+        disabled={!station}
+        use:tooltip={{ text: t('player.favoriteAdd') }}
+        onclick={() => station && app.toggleFavorite(station)}
+      >
+        <Star size={22} fill={favorite ? 'currentColor' : 'none'} aria-hidden="true" />
+      </button>
+      {#if app.currentSong}
+        {@const song = app.currentSong}
+        {@const liked = app.isLiked(song)}
+        <button
+          class="hero-btn"
+          aria-label={t('songs.like', song.title)}
+          aria-pressed={liked}
+          use:tooltip={{
+            text: liked ? t('songs.unlike', song.title) : t('songs.like', song.title),
+          }}
+          onclick={() => app.toggleLike(song)}
+        >
+          <Heart size={21} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
+        </button>
+      {/if}
+    </div>
   </div>
 
   <div class="controls">
@@ -289,6 +307,11 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
+  }
+
+  .save {
+    display: grid;
+    gap: var(--space-1);
   }
 
   .info {
@@ -565,8 +588,9 @@
     grid-area: info;
   }
 
-  :global(:root[data-form='tv']) .star {
+  :global(:root[data-form='tv']) .save {
     grid-area: star;
+    display: flex;
   }
 
   :global(:root[data-form='tv']) .tree-slot {

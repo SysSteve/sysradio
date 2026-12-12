@@ -76,8 +76,26 @@ export const es: Messages = {
   'custom.error.logo': 'La URL del logotipo debe empezar por http:// o https://.',
 
   'recent.empty': 'Aquí aparecerán las emisoras que has escuchado últimamente.',
-  'recent.clear': 'Borrar historial',
-  'recent.cleared': 'Historial borrado.',
+  'recent.clear': 'Borrar historial de emisoras',
+  'recent.cleared': 'Historial de emisoras borrado.',
+
+  'songs.stations': 'Emisoras',
+  'songs.history': 'Historial de canciones',
+  'songs.liked': 'Me gusta',
+  'songs.remember': 'Guardar el historial de canciones',
+  'songs.empty': 'Aquí aparecerán los últimos 100 títulos que envíen tus emisoras.',
+  'songs.disabled': 'El historial de canciones está desactivado en los ajustes.',
+  'songs.emptyLiked':
+    'Toca el corazón en el reproductor o en el historial para guardar una canción.',
+  'songs.like': (title) => `Me gusta ${title}`,
+  'songs.unlike': (title) => `Ya no me gusta ${title}`,
+  'songs.added': (title) => `Se añadió ${title} a las canciones que te gustan.`,
+  'songs.removed': (title) => `Se quitó ${title} de las canciones que te gustan.`,
+  'songs.clear': 'Borrar historial de canciones',
+  'songs.cleared': 'Historial de canciones borrado.',
+  'songs.search': (title) => `Buscar ${title}`,
+  'songs.searchOn': 'Buscar esta canción en',
+  'songs.error': 'No se pudo abrir la búsqueda.',
 
   'search.label': 'Buscar emisoras',
   'search.placeholder': 'Nombre, p. ej., Radio Nacional',

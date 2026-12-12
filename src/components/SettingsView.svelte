@@ -99,6 +99,12 @@
           set: (v: boolean) => (app.settings.autoUpdate = v),
         },
         {
+          id: 'song-history',
+          label: t('songs.remember'),
+          checked: app.settings.songHistory,
+          set: (v: boolean) => (app.settings.songHistory = v),
+        },
+        {
           id: 'announce',
           label: t('settings.announce'),
           checked: app.settings.announceTitles,
