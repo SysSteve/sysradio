@@ -3,6 +3,7 @@ import type { Messages } from './de';
 /** Turkish (informal “sen”). */
 export const tr: Messages = {
   'app.name': 'SysRadio',
+  'app.quit': 'SysRadio’dan çık',
   'app.by': 'Geliştiren: SysSteve',
 
   'player.label': 'Oynatıcı',
@@ -24,6 +25,7 @@ export const tr: Messages = {
   'player.miniOn': 'Mini oynatıcı',
   'player.pinOn': 'Her zaman üstte',
   'player.nowPlaying': (title) => `Şu an çalan: ${title}`,
+  'ambient.label': 'Dinlenme ekranı',
 
   'sleep.label': 'Uyku zamanlayıcısı',
   'sleep.off': 'Kapalı',
@@ -209,6 +211,8 @@ export const tr: Messages = {
     'İstasyon bilgileri topluluğun oluşturduğu ücretsiz radio-browser.info dizininden, yayınlar ise doğrudan istasyonlardan gelir.',
   'settings.privacy':
     'SysRadio veri toplamaz. Favorilerin ve ayarların bu cihazda kalır. SysRadio, güncellemeleri denetlemek için GitHub’daki en son sürümü kontrol eder.',
+  'settings.privacyStore':
+    'SysRadio veri toplamaz. Favorilerin ve ayarların bu cihazda kalır. Güncellemeler Amazon Appstore üzerinden gelir.',
 
   'settings.openSource': 'SysRadio, MIT lisansıyla dağıtılan özgür bir yazılımdır.',
   'settings.sourceCode': 'GitHub’daki kaynak kodu',

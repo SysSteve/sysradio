@@ -12,6 +12,7 @@
 
 use crate::hls::{is_playlist, rewrite_playlist, ProxyUrl};
 use crate::icy::{stream_title, IcyDemuxer};
+use crate::logo_store::LogoStore;
 use bytes::Bytes;
 use futures_util::StreamExt;
 use http_body_util::{combinators::BoxBody, BodyExt, Full, StreamBody};
@@ -32,11 +33,13 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::Duration;
 use tokio::net::TcpListener;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, Semaphore};
 use tokio::task::JoinHandle;
 
 /// Logos larger than this are not proxied.
-const MAX_LOGO_BYTES: usize = 1024 * 1024;
+pub(crate) const MAX_LOGO_BYTES: usize = 1024 * 1024;
+/// Logo downloads running at once.
+const MAX_LOGO_DOWNLOADS: usize = 4;
 const LOGO_CACHE_ENTRIES: usize = 300;
 /// HLS playlists larger than this are rejected (real ones are a few KB).
 const MAX_PLAYLIST_BYTES: usize = 512 * 1024;
@@ -74,8 +77,15 @@ struct Shared {
     /// this one, not another that took the port after the system took it back.
     proof: String,
     http: reqwest::Client,
+    /// Own client for logos: no revocation checks (see `tls::logo_client_builder`).
+    logo_http: reqwest::Client,
     sink: TitleSink,
     logos: Mutex<LogoCache>,
+    /// Limits parallel logo downloads: a page of results asks for dozens at once, and each
+    /// new HTTPS host costs a certificate check.
+    logo_downloads: Semaphore,
+    /// Logos kept on disk between sessions (best effort).
+    store: Arc<LogoStore>,
 }
 
 #[derive(Default)]
@@ -103,7 +113,7 @@ impl LogoCache {
 
 /// Starts the proxy on a free loopback port and returns where it listens.
 pub async fn start(user_agent: &str, sink: TitleSink) -> std::io::Result<ProxyInfo> {
-    spawn_listener(user_agent, sink)
+    spawn_listener(user_agent, sink, Arc::default())
         .await
         .map(|(info, _, _)| info)
 }
@@ -112,17 +122,23 @@ pub async fn start(user_agent: &str, sink: TitleSink) -> std::io::Result<ProxyIn
 async fn spawn_listener(
     user_agent: &str,
     sink: TitleSink,
+    store: Arc<LogoStore>,
 ) -> std::io::Result<(ProxyInfo, JoinHandle<()>, String)> {
     crate::init_tls();
     let listener = TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0))).await?;
     let port = listener.local_addr()?.port();
     let token = format!("{:032x}", rand::random::<u128>());
     let proof = format!("{:032x}", rand::random::<u128>());
-    let http = reqwest::Client::builder()
+    let http = crate::tls::client_builder()
         .user_agent(user_agent)
         .connect_timeout(Duration::from_secs(10))
         // A stalled stream ends the response; the player then reconnects.
         .read_timeout(Duration::from_secs(20))
+        .build()
+        .map_err(std::io::Error::other)?;
+    let logo_http = crate::tls::logo_client_builder()
+        .user_agent(user_agent)
+        .connect_timeout(Duration::from_secs(10))
         .build()
         .map_err(std::io::Error::other)?;
     let base = format!("http://127.0.0.1:{port}");
@@ -131,8 +147,11 @@ async fn spawn_listener(
         token: token.clone(),
         proof: proof.clone(),
         http,
+        logo_http,
         sink,
         logos: Default::default(),
+        logo_downloads: Semaphore::new(MAX_LOGO_DOWNLOADS),
+        store,
     });
     let task = tokio::spawn(async move {
         loop {
@@ -169,20 +188,31 @@ pub struct Proxy {
     proof: RwLock<String>,
     user_agent: String,
     sink: TitleSink,
+    /// Disk cache of logos; survives listener restarts.
+    store: Arc<LogoStore>,
     /// The accept task; the lock also keeps two revivals from running at once.
     task: tokio::sync::Mutex<JoinHandle<()>>,
 }
 
 impl Proxy {
     pub async fn start(user_agent: &str, sink: TitleSink) -> std::io::Result<Proxy> {
-        let (info, task, proof) = spawn_listener(user_agent, sink.clone()).await?;
+        let store = Arc::<LogoStore>::default();
+        let (info, task, proof) = spawn_listener(user_agent, sink.clone(), store.clone()).await?;
         Ok(Proxy {
             info: RwLock::new(info),
             proof: RwLock::new(proof),
             user_agent: user_agent.to_owned(),
             sink,
+            store,
             task: tokio::sync::Mutex::new(task),
         })
+    }
+
+    /// Keeps fetched logos in `dir` from now on. The app calls this once its cache directory
+    /// is known (the proxy starts before the app handle exists). Without it logos live in
+    /// memory only.
+    pub fn set_cache_dir(&self, dir: std::path::PathBuf) {
+        self.store.set_dir(dir);
     }
 
     /// Where the proxy listens now.
@@ -201,7 +231,8 @@ impl Proxy {
             return Ok(None);
         }
         task.abort();
-        let (info, fresh, proof) = spawn_listener(&self.user_agent, self.sink.clone()).await?;
+        let (info, fresh, proof) =
+            spawn_listener(&self.user_agent, self.sink.clone(), self.store.clone()).await?;
         *task = fresh;
         *self.proof.write().unwrap_or_else(PoisonError::into_inner) = proof;
         *self.info.write().unwrap_or_else(PoisonError::into_inner) = info.clone();
@@ -220,7 +251,7 @@ impl Proxy {
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
-        let Ok(client) = reqwest::Client::builder()
+        let Ok(client) = crate::tls::client_builder()
             .no_proxy()
             .timeout(Duration::from_secs(2))
             .build()
@@ -527,21 +558,45 @@ async fn logo(shared: &Shared, target: url::Url) -> Response<Body> {
     let cached = shared.logos.lock().unwrap().get(&key);
     let (content_type, bytes) = match cached {
         Some(hit) => hit,
-        None => match fetch_logo(&shared.http, target).await {
+        None => match shared.store.get(&key).await {
             Some(value) => {
                 shared.logos.lock().unwrap().put(key, value.clone());
                 value
             }
-            None => return plain(StatusCode::NOT_FOUND, "no logo"),
+            None => match fetch_logo_limited(shared, target).await {
+                Some(value) => {
+                    shared.logos.lock().unwrap().put(key.clone(), value.clone());
+                    let (store, saved) = (shared.store.clone(), value.clone());
+                    tokio::spawn(async move { store.put(&key, saved).await });
+                    value
+                }
+                None => return plain(StatusCode::NOT_FOUND, "no logo"),
+            },
         },
     };
+    let Ok(content_type) = HeaderValue::from_str(&content_type) else {
+        return plain(StatusCode::NOT_FOUND, "no logo");
+    };
     let mut res = Response::new(Full::new(bytes).boxed());
-    if let Ok(value) = HeaderValue::from_str(&content_type) {
-        res.headers_mut().insert(CONTENT_TYPE, value);
-    }
-    res.headers_mut()
-        .insert(CACHE_CONTROL, HeaderValue::from_static("max-age=86400"));
+    let headers = res.headers_mut();
+    headers.insert(CONTENT_TYPE, content_type);
+    headers.insert(CACHE_CONTROL, HeaderValue::from_static("max-age=86400"));
+    headers.insert(
+        "x-content-type-options",
+        HeaderValue::from_static("nosniff"),
+    );
     res
+}
+
+async fn fetch_logo_limited(shared: &Shared, target: url::Url) -> Option<(String, Bytes)> {
+    let _permit = shared.logo_downloads.acquire().await.ok()?;
+    // One deadline for headers and body: a host that trickles bytes must not keep a permit.
+    tokio::time::timeout(
+        Duration::from_secs(15),
+        fetch_logo(&shared.logo_http, target),
+    )
+    .await
+    .ok()?
 }
 
 async fn fetch_logo(http: &reqwest::Client, target: url::Url) -> Option<(String, Bytes)> {
@@ -554,7 +609,7 @@ async fn fetch_logo(http: &reqwest::Client, target: url::Url) -> Option<(String,
     }
     let content_type = res.headers().get(CONTENT_TYPE)?.to_str().ok()?.to_owned();
     // SVG could carry scripts; raster formats only.
-    if !content_type.starts_with("image/") || content_type.contains("svg") {
+    if !crate::logo_store::is_raster_image(&content_type) {
         return None;
     }
     if res
@@ -663,6 +718,53 @@ mod tests {
         assert_eq!(res.headers()[CONTENT_TYPE], "audio/mpeg");
         assert_eq!(&res.bytes().await.unwrap()[..], b"rawaudio");
         assert!(events.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn limits_parallel_logo_downloads() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let now = Arc::new(AtomicUsize::new(0));
+        let max = Arc::new(AtomicUsize::new(0));
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (n, m) = (now.clone(), max.clone());
+        tokio::spawn(async move {
+            loop {
+                let (mut sock, _) = listener.accept().await.unwrap();
+                let (n, m) = (n.clone(), m.clone());
+                tokio::spawn(async move {
+                    let c = n.fetch_add(1, Ordering::SeqCst) + 1;
+                    m.fetch_max(c, Ordering::SeqCst);
+                    let mut buf = [0u8; 2048];
+                    let _ = sock.read(&mut buf).await;
+                    tokio::time::sleep(Duration::from_millis(150)).await;
+                    let _ = sock
+                        .write_all(
+                            b"HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 1\r\nConnection: close\r\n\r\nx",
+                        )
+                        .await;
+                    n.fetch_sub(1, Ordering::SeqCst);
+                });
+            }
+        });
+        let (sink, _) = collecting_sink();
+        let info = start("test", sink).await.unwrap();
+        let requests: Vec<_> = (0..10)
+            .map(|i| {
+                let url = proxied(
+                    &info,
+                    "/logo",
+                    &format!("http://{addr}/{i}.png"),
+                    &info.token,
+                );
+                tokio::spawn(async move { reqwest::get(url).await.unwrap().status() })
+            })
+            .collect();
+        for r in requests {
+            assert_eq!(r.await.unwrap(), 200);
+        }
+        let max = max.load(Ordering::SeqCst);
+        assert!((2..=MAX_LOGO_DOWNLOADS).contains(&max), "max {max}");
     }
 
     #[test]

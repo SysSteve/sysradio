@@ -12,15 +12,54 @@ All notable changes to SysRadio. The format follows
   player or history to save a song to Favorites. You can turn off song history in Settings.
 - Search for a song on Spotify, Apple Music or YouTube from either list.
 
-## [1.1.1] - 2026-12-12
+## [1.2.0] - 2026-12-13
+
+### Added
+
+- Station logos are kept on your device (up to 20 MB), so lists show them right away after a
+  restart and SysRadio downloads fewer of them.
+- TV: a power button after Settings quits SysRadio and stops the music. Back still leaves the
+  radio playing in the background.
+
+### Changed
+
+- SysRadio downloads at most four station logos at a time and gives a logo that fails to load
+  one more try a few seconds later.
+- Android: station logos are loaded over HTTPS with the full certificate check against the
+  system's certificates, but without downloading certificate revocation lists. Logos are only
+  shown as pictures; streams, the station directory and the update check still check
+  revocation.
+
+### Fixed
+
+- Fire TV: SysRadio no longer freezes or crashes when a list shows many stations, such as all
+  countries at once. Checking the certificates of many logo servers at the same time used up
+  the memory Android gives the app.
+- TV: the focus ring is no longer cut off at the edges of a list, and the filter fields have
+  enough room that a focused field does not touch its neighbours.
+
+## [1.1.2] - 2026-12-13
 
 ### Changed
 
 - Phones, tablets and TVs: the volume slider and mute button are gone. The device's volume keys
   or the TV remote set the volume, and SysRadio always plays at full volume there.
+- TV: the play controls sit in the middle of the player, station name and title are centered,
+  and the layout uses more of the screen.
+- TV: after five minutes without a key press while a station plays, SysRadio shows a calm, dark
+  screen with station and song title that moves a little every minute. Any key brings the app
+  back without triggering anything.
+- Sleep timer: 15, 30, 60, 90, 120 or 180 minutes.
+- TV: no Christmas mode. Its winter landscape was too heavy for TV sticks; the spectrum shows
+  instead.
 
-### Added
+### Fixed
 
+- Fire TV and Android TV: the radio no longer stops after about 20 minutes. The device went to
+  sleep and turned off HDMI, and with it the sound; now the display stays on while a station
+  plays and the TV sleeps as usual once you stop.
+- Fire TV can show SysRadio's notification icon.
+- The sleep timer's panel no longer runs off the bottom of short screens such as a TV.
 - The README explains where to find SysRadio on Fire TV and how to put it on the home screen.
 
 ## [1.1.0] - 2026-12-11
@@ -241,8 +280,8 @@ All notable changes to SysRadio. The format follows
 First version: search, favorites, history, now playing, tray, media keys, autostart, English
 and German.
 
-[Unreleased]: https://github.com/SysSteve/sysradio/compare/v1.1.1...HEAD
-[1.1.1]: https://github.com/SysSteve/sysradio/releases/tag/v1.1.1
+[Unreleased]: https://github.com/SysSteve/sysradio/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/SysSteve/sysradio/releases/tag/v1.1.2
 [1.1.0]: https://github.com/SysSteve/sysradio/releases/tag/v1.1.0
 [1.0.0]: https://github.com/SysSteve/sysradio/releases/tag/v1.0.0
 [0.3.7]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.7

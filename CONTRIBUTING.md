@@ -40,6 +40,13 @@ Guidelines:
 - **Privacy:** no tracking, no analytics, no new network services without discussion.
 - Code, comments and commit messages in English.
 
+## Releases
+
+Publishing a (non-pre-release) GitHub release automatically opens the matching pull request in
+`microsoft/winget-pkgs` (workflow `winget`). To run it again, for example after a failure, use
+Actions, "winget", "Run workflow" and enter the version without the `v`. Pre-releases are
+skipped, and the workflow does nothing when an open pull request or the version already exists.
+
 ## Platform checks
 
 The desktop UI is the same everywhere, but Linux, Android and iOS each have their own shell

@@ -6,6 +6,7 @@ import type { Messages } from './de';
  */
 export const fr: Messages = {
   'app.name': 'SysRadio',
+  'app.quit': 'Quitter SysRadio',
   'app.by': 'by SysSteve',
 
   'player.label': 'Lecteur',
@@ -27,6 +28,7 @@ export const fr: Messages = {
   'player.miniOn': 'Lecteur flottant',
   'player.pinOn': 'Toujours au premier plan',
   'player.nowPlaying': (title) => `En cours de lecture : ${title}`,
+  'ambient.label': 'Écran de veille',
 
   'sleep.label': 'Minuterie de mise en veille',
   'sleep.off': 'Désactivée',
@@ -211,6 +213,8 @@ export const fr: Messages = {
     'Données des stations issues de l’annuaire communautaire et gratuit radio-browser.info. Les flux viennent directement des stations.',
   'settings.privacy':
     'SysRadio ne collecte aucune donnée. Tes favoris et tes paramètres restent sur cet appareil. Pour les mises à jour, SysRadio demande à GitHub la dernière version.',
+  'settings.privacyStore':
+    'SysRadio ne collecte aucune donnée. Tes favoris et tes paramètres restent sur cet appareil. Les mises à jour passent par l’Amazon Appstore.',
 
   'settings.openSource': 'SysRadio est un logiciel libre sous licence MIT.',
   'settings.sourceCode': 'Code source sur GitHub',

@@ -85,7 +85,7 @@ pub struct ReleaseClient {
 impl ReleaseClient {
     pub fn new(user_agent: &str) -> Self {
         crate::init_tls();
-        let http = reqwest::Client::builder()
+        let http = crate::tls::client_builder()
             .user_agent(user_agent)
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(15))

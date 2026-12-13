@@ -28,6 +28,14 @@ data class RadioState(
     val title: String,
     val sleepUntil: Long?,
 ) {
+    /** A station is playing or on its way: the TV must keep its display awake. */
+    val holdsScreen get() = holdsScreen(status)
+
+    companion object {
+        fun holdsScreen(status: String) = status == RadioEngine.CONNECTING || status == RadioEngine.PLAYING ||
+            status == RadioEngine.RECONNECTING
+    }
+
     fun toJson(): JSONObject = JSONObject()
         .put("status", status)
         .put("stationId", stationId ?: JSONObject.NULL)

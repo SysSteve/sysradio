@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 /**
  * Opens the app with a clean store; `favorites` are sample station ids (s1 … s8). `path` may
- * carry `?simulate=phone|tv|wayland|notify` for another platform's capabilities.
+ * carry `?simulate=phone|tv|store|wayland|notify` for another platform's capabilities.
  */
 export async function open(
   page: Page,

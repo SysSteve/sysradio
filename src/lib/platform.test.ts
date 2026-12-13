@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import type { NativeMedia } from './native-media';
 import {
   backButton,
+  browserPlatform,
   DESKTOP_CAPABILITIES,
   osFamily,
   simulatedCapabilities,
@@ -36,6 +38,7 @@ describe('simulatedCapabilities', () => {
       spectrum: true,
       mediaControls: 'web',
       appVolume: true,
+      festive: true,
     });
   });
 
@@ -51,11 +54,34 @@ describe('simulatedCapabilities', () => {
     },
   );
 
+  it('only the TV drops the holiday animation', () => {
+    for (const sim of ['', 'phone', 'wayland', 'notify'])
+      expect(simulatedCapabilities(`?simulate=${sim}`).festive).toBe(true);
+    expect(simulatedCapabilities('?simulate=tv').festive).toBe(false);
+  });
+
   it('wayland only changes the system-wide shortcuts', () => {
     expect(simulatedCapabilities('?simulate=wayland')).toEqual({
       ...DESKTOP_CAPABILITIES,
       globalShortcuts: 'wayland',
     });
+  });
+
+  it('store is the TV set without any update mechanism', () => {
+    const caps = simulatedCapabilities('?simulate=store');
+    expect(caps.form).toBe('tv');
+    expect(caps.updates).toBe('none');
+    expect(caps).toEqual({ ...simulatedCapabilities('?simulate=tv'), updates: 'none' });
+  });
+
+  it('the browser variant of a store build never reports an update', async () => {
+    localStorage.setItem('sysradio:fake-update', '9.9.9');
+    try {
+      expect(await browserPlatform('?simulate=store').checkUpdate()).toBeNull();
+      expect(await browserPlatform('?simulate=tv').checkUpdate()).not.toBeNull();
+    } finally {
+      localStorage.clear();
+    }
   });
 
   it('notify only changes the update mode', () => {
@@ -73,6 +99,20 @@ describe('osFamily', () => {
     expect(osFamily('Mozilla/5.0 (X11; Linux x86_64)')).toBe('linux');
     expect(osFamily('Mozilla/5.0 (Linux; Android 15; Pixel 9)')).toBe('android');
     expect(osFamily('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe('ios');
+  });
+});
+
+describe('tauriCapabilities, store build', () => {
+  const android = { os: 'android', bundle: null, wayland: false, tv: true } as const;
+
+  it('a store build on mobile has no updates at all', () => {
+    expect(tauriCapabilities({ ...android, store: true }).updates).toBe('none');
+    expect(tauriCapabilities({ ...android, tv: false, store: true }).updates).toBe('none');
+  });
+
+  it('without the store flag mobile still notifies', () => {
+    expect(tauriCapabilities(android).updates).toBe('notify');
+    expect(tauriCapabilities({ ...android, store: false }).updates).toBe('notify');
   });
 });
 
@@ -130,6 +170,10 @@ describe('tauriCapabilities', () => {
       for (const key of DESKTOP_ONLY) expect(caps[key], key).toBe(false);
     }
     expect(tauriCapabilities({ ...base, os: 'android', bundle: null, tv: true }).form).toBe('tv');
+    const tv = tauriCapabilities({ ...base, os: 'android', bundle: null, tv: true });
+    expect(tv.festive).toBe(false);
+    const phone = tauriCapabilities({ ...base, os: 'android', bundle: null });
+    expect(phone.festive).toBe(true);
   });
 
   it('lets the native player own the media controls on Android and iOS, with equalizer and spectrum on Android only', () => {
@@ -185,5 +229,52 @@ describe('backButton', () => {
     }
     expect(plugin.native.onBack).not.toHaveBeenCalled();
     expect(tauri).not.toHaveBeenCalled();
+  });
+});
+
+describe('tauriPlatform quit', () => {
+  const setup = async (save: () => Promise<void>) => {
+    vi.resetModules();
+    const order: string[] = [];
+    const quit = vi.fn(async () => void order.push('quit'));
+    vi.doMock('@tauri-apps/api/core', () => ({ invoke: async () => ({ base: '', token: '' }) }));
+    vi.doMock('@tauri-apps/api/event', () => ({ listen: async () => () => {}, emitTo: vi.fn() }));
+    vi.doMock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({}) }));
+    vi.doMock('@tauri-apps/api/app', () => ({
+      getVersion: async () => '1.0.0',
+      getBundleType: async () => 'apk',
+      onBackButtonPress: async () => ({ unregister: () => {} }),
+    }));
+    vi.doMock('@tauri-apps/plugin-opener', () => ({}));
+    vi.doMock('@tauri-apps/plugin-store', () => ({
+      load: async () => ({
+        get: async () => undefined,
+        set: async () => {},
+        save: async () => {
+          order.push('save');
+          await save();
+        },
+      }),
+    }));
+    vi.doMock('./native-media-tauri', () => ({
+      tauriNativeMedia: () => ({ deviceInfo: async () => ({ tv: true }), quit }),
+    }));
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)');
+    const { tauriPlatform } = await import('./platform');
+    return { platform: await tauriPlatform(), order, quit };
+  };
+
+  it('flushes the store before the native quit', async () => {
+    const { platform, order } = await setup(async () => {});
+    await platform.quit();
+    expect(order).toEqual(['save', 'quit']);
+  });
+
+  it('still quits when the flush fails', async () => {
+    const { platform, quit } = await setup(async () => {
+      throw new Error('disk full');
+    });
+    await platform.quit();
+    expect(quit).toHaveBeenCalledOnce();
   });
 });

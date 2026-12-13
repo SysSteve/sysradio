@@ -1,16 +1,20 @@
 <script lang="ts">
   import History from '@lucide/svelte/icons/history';
   import Search from '@lucide/svelte/icons/search';
+  import Power from '@lucide/svelte/icons/power';
   import Settings from '@lucide/svelte/icons/settings';
   import SlidersVertical from '@lucide/svelte/icons/sliders-vertical';
   import Star from '@lucide/svelte/icons/star';
   import { untrack, type Component } from 'svelte';
   import type { AppState, Tab } from './lib/app.svelte';
+  import { tick } from 'svelte';
+  import { AmbientController, isMediaKey, type AmbientView } from './lib/ambient';
   import { goBack } from './lib/back';
   import { actionFor } from './lib/keybindings';
   import { focusables, installSpatialNav } from './lib/spatial-nav';
   import { toLevels } from './lib/spectrum';
   import type { PlayerSnapshot, ShortcutAction } from './lib/types';
+  import AmbientScreen from './components/AmbientView.svelte';
   import EqualizerView from './components/EqualizerView.svelte';
   import LibraryView from './components/LibraryView.svelte';
   import Notice from './components/Notice.svelte';
@@ -50,6 +54,86 @@
     requestAnimationFrame(() => startControl()?.focus());
   });
 
+  /**
+   * TV ambient screen: after minutes without input while a station plays, a dark "now playing"
+   * view covers the app (see `lib/ambient.ts`). The first input only wakes it: that key, tap or
+   * Back is swallowed, so it neither exits the app nor stops the station. Media and volume keys
+   * pass through (they belong to the native media session) and wake it as well.
+   */
+  let ambientView = $state<AmbientView>({
+    visible: false,
+    position: { x: 0.5, y: 0.5 },
+    fading: false,
+  });
+  let ambient = $state.raw<AmbientController | null>(null);
+  let focusBefore: HTMLElement | null = null;
+
+  $effect(() => {
+    if (caps.form !== 'tv') return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const controller = new AmbientController({
+      enabled: true,
+      fadeMs: reduced ? 0 : undefined,
+      onChange: (view) => {
+        const was = ambientView.visible;
+        if (view.visible && !was) {
+          const active = document.activeElement;
+          focusBefore = active instanceof HTMLElement && active !== document.body ? active : null;
+        }
+        ambientView = view;
+        if (was && !view.visible) {
+          // Back where the user was, once the app is visible again.
+          void tick().then(() =>
+            (focusBefore?.isConnected ? focusBefore : startControl())?.focus(),
+          );
+        }
+      },
+    });
+    ambient = controller;
+    /** Key whose press woke the screen: its repeats and its key-up are swallowed too. */
+    let swallowed: string | null = null;
+    const stop = (e: Event) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat && e.code === swallowed) return stop(e);
+      const dismissed = controller.activity();
+      if (!dismissed || isMediaKey(e.key)) return;
+      swallowed = e.code;
+      stop(e);
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code !== swallowed) return;
+      swallowed = null;
+      stop(e);
+    };
+    const onPointer = (e: Event) => {
+      if (controller.activity()) stop(e);
+    };
+    // The click that follows a tap which woke the screen. Not a click made by a key (detail 0):
+    // that one was already handled with its key.
+    const onClick = (e: MouseEvent) => {
+      if (e.detail > 0 && controller.recentlyDismissed()) stop(e);
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('pointerdown', onPointer, true);
+    window.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('pointerdown', onPointer, true);
+      window.removeEventListener('click', onClick, true);
+      controller.dispose();
+      ambient = null;
+      ambientView = { ...ambientView, visible: false, fading: false };
+    };
+  });
+  $effect(() => {
+    ambient?.setPlaying(player.active);
+  });
+
   type TabEntry = {
     id: Tab;
     icon: Component<{ size?: number; 'aria-hidden'?: 'true' }>;
@@ -65,6 +149,7 @@
   ];
   const tabs = $derived(ALL_TABS.filter((tab) => tab.id !== 'eq' || caps.equalizer));
   const tabButtons: Record<string, HTMLButtonElement> = {};
+  let quitButton = $state<HTMLButtonElement>();
 
   // Language of the document follows the UI language (screen readers, hyphenation).
   $effect(() => {
@@ -220,6 +305,9 @@
   // Back button (Android): close what is open, then favourites, then into the background.
   $effect(() => {
     const off = app.platform.onBack(() => {
+      // The Back press that wakes the ambient screen (or its twin as a key event) does nothing else.
+      if (ambient?.view.visible) return void ambient.activity();
+      if (ambient?.recentlyDismissed()) return;
       goBack(document, {
         tab: app.tab,
         showFavorites: () => {
@@ -239,9 +327,29 @@
     app.run(action);
   }
 
+  /** TV only: no recent-apps swipe there, so the app has to be ended from inside. */
+  function quit() {
+    player.stop();
+    void app.platform.quit().catch(() => {});
+  }
+
+  /** TV: Left from the quit button goes back to the last tab (it is no tab itself). */
+  function onQuitKeydown(e: KeyboardEvent) {
+    if (e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    app.tab = tabs.at(-1)!.id;
+    tabButtons[app.tab]?.focus();
+  }
+
   /** Tabs pattern: arrow keys, Home and End move between tabs. */
   function onTabKeydown(e: KeyboardEvent) {
     const index = tabs.findIndex((tab) => tab.id === app.tab);
+    // TV: past the last tab lies the quit button, not the first tab again.
+    if (e.key === 'ArrowRight' && quitButton && e.target === tabButtons[tabs.at(-1)!.id]) {
+      e.preventDefault();
+      quitButton.focus();
+      return;
+    }
     const next =
       e.key === 'ArrowRight'
         ? (index + 1) % tabs.length
@@ -261,34 +369,48 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="shell">
-  <PlayerBar {app} />
+<div class="shell" class:covered={ambientView.visible}>
+  <PlayerBar {app} paused={ambientView.visible} />
 
-  <div
-    class="tabs"
-    role="tablist"
-    aria-label={t('tabs.label')}
-    tabindex="-1"
-    onkeydown={onTabKeydown}
-  >
-    {#each tabs as tab (tab.id)}
-      {@const Icon = tab.icon}
+  <div class="tabs">
+    <div
+      class="tablist"
+      role="tablist"
+      aria-label={t('tabs.label')}
+      tabindex="-1"
+      onkeydown={onTabKeydown}
+    >
+      {#each tabs as tab (tab.id)}
+        {@const Icon = tab.icon}
+        <button
+          bind:this={tabButtons[tab.id]}
+          id="tab-{tab.id}"
+          class="tab"
+          class:icon-only={tab.iconOnly}
+          title={tab.iconOnly ? t(`tabs.${tab.id}`) : undefined}
+          role="tab"
+          aria-selected={app.tab === tab.id}
+          aria-controls="panel"
+          tabindex={app.tab === tab.id ? 0 : -1}
+          onclick={() => (app.tab = tab.id)}
+        >
+          <Icon size={18} aria-hidden="true" />
+          <span class="tab-label" class:visually-hidden={tab.iconOnly}>{t(`tabs.${tab.id}`)}</span>
+        </button>
+      {/each}
+    </div>
+    {#if caps.form === 'tv'}
       <button
-        bind:this={tabButtons[tab.id]}
-        id="tab-{tab.id}"
-        class="tab"
-        class:icon-only={tab.iconOnly}
-        title={tab.iconOnly ? t(`tabs.${tab.id}`) : undefined}
-        role="tab"
-        aria-selected={app.tab === tab.id}
-        aria-controls="panel"
-        tabindex={app.tab === tab.id ? 0 : -1}
-        onclick={() => (app.tab = tab.id)}
+        bind:this={quitButton}
+        class="tab icon-only"
+        type="button"
+        onclick={quit}
+        onkeydown={onQuitKeydown}
       >
-        <Icon size={18} aria-hidden="true" />
-        <span class="tab-label" class:visually-hidden={tab.iconOnly}>{t(`tabs.${tab.id}`)}</span>
+        <Power size={18} aria-hidden="true" />
+        <span class="tab-label visually-hidden">{t('app.quit')}</span>
       </button>
-    {/each}
+    {/if}
   </div>
 
   <main id="inhalt" tabindex="-1">
@@ -313,6 +435,10 @@
   <p class="visually-hidden" role="status">{app.announcement}</p>
 </div>
 
+{#if ambientView.visible}
+  <AmbientScreen {app} view={ambientView} />
+{/if}
+
 <style>
   .shell {
     display: grid;
@@ -320,6 +446,11 @@
     height: 100%;
     /* The player reaches under the status bar and takes the top inset itself. */
     padding: 0 var(--inset-right) var(--inset-bottom) var(--inset-left);
+  }
+
+  /* Under the ambient screen nothing is painted, focused or read out. */
+  .shell.covered {
+    visibility: hidden;
   }
 
   /*
@@ -345,6 +476,13 @@
     padding: var(--space-2) var(--space-2) 0;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
+  }
+
+  .tablist {
+    display: flex;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
   }
 
   .tab {

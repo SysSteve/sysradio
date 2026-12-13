@@ -15,6 +15,7 @@ http-body-util = "0.1.5"
 hyper = { version = "1.12.0", features = ["http1", "server"] }
 hyper-util = { version = "0.1.21", features = ["tokio"] }
 rand = "0.10.3"
+sha2 = "0.11.3"
 url = "2.5.8"
 reqwest.workspace = true
 rustls.workspace = true
@@ -22,6 +23,10 @@ serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 log.workspace = true
+
+# Android: certificate checks go through the platform verifier (same pin as the app crate).
+[target.'cfg(target_os = "android")'.dependencies]
+rustls-platform-verifier = "=0.7.1"
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["io-util"] }

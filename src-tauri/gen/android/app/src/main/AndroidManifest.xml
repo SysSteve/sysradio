@@ -10,7 +10,10 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <!-- largeHeap: certificate revocation checks parse CA revocation lists on the Java heap;
+         the Fire TV stick's normal limit is 192 MB. -->
     <application
+        android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/banner"
         android:label="@string/app_name"

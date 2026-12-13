@@ -33,3 +33,4 @@ src-tauri/gen/apple/Pods/
 DerivedData/
 xcuserdata/
 ios-device.env
+.DS_Store

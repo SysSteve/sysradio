@@ -3,6 +3,7 @@ package de.syssteve.sysradio.media
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
+import android.os.PowerManager
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import android.content.Context
@@ -29,6 +30,7 @@ class PlaybackService : MediaSessionService() {
     private var engine: RadioEngine? = null
     private var session: MediaSession? = null
     private var exo: ExoPlayer? = null
+    private var screenLock: PowerManager.WakeLock? = null
 
     /** The equalizer and spectrum stage; lives as long as the service, so its settings survive station changes. */
     private val eq = EqProcessor()
@@ -58,6 +60,8 @@ class PlaybackService : MediaSessionService() {
         session = MediaSession.Builder(this, RadioPlayer(player, radio))
             .setCallback(Callback())
             .setSessionActivity(open)
+            // A live radio has no position; the 3 s position broadcast only re-sends the same state.
+            .setPeriodicPositionUpdateEnabled(false)
             .build()
         // Status bar and notification show the app's mark instead of Media3's generic play icon.
         setMediaNotificationProvider(
@@ -74,6 +78,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        keepScreen(false)
         session?.run {
             release()
         }
@@ -85,7 +90,29 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
+    /**
+     * On TV sticks the display carries the audio over HDMI: when it goes to sleep, playback
+     * stops. Hold a screen lock while a station plays or connects (TV only), release it at once
+     * otherwise so the TV can sleep again.
+     */
+    @Suppress("DEPRECATION") // SCREEN_DIM_WAKE_LOCK still keeps the display on; no replacement outside an activity
+    private fun keepScreen(on: Boolean) {
+        if (on) {
+            if (screenLock?.isHeld == true || !isTelevision(this)) return
+            val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+            screenLock = power.newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK, "sysradio:tv-playback")
+                .apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+        } else {
+            screenLock?.takeIf { it.isHeld }?.release()
+            screenLock = null
+        }
+    }
+
     private fun publish(state: RadioState) {
+        keepScreen(state.holdsScreen)
         val extras = Bundle().apply { putString(Cmd.JSON, state.toJson().toString()) }
         session?.setSessionExtras(extras)
     }

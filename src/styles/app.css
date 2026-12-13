@@ -185,6 +185,11 @@ button {
   gap: var(--space-1);
 }
 
+/* TV: the focus ring (width plus offset) must leave the label above a control uncovered. */
+:root[data-form='tv'] .field {
+  gap: var(--space-3);
+}
+
 .label {
   font-size: var(--font-size-sm);
   font-weight: 600;

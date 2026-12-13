@@ -13,6 +13,7 @@ permissions = [
   "allow-get-state",
   "allow-device-info",
   "allow-move-to-back",
+  "allow-quit",
   "allow-register-listener",
   "allow-remove-listener",
 ]

@@ -3,6 +3,7 @@ import type { Messages } from './de';
 /** US English. */
 export const en: Messages = {
   'app.name': 'SysRadio',
+  'app.quit': 'Quit SysRadio',
   'app.by': 'by SysSteve',
 
   'player.label': 'Player',
@@ -24,6 +25,7 @@ export const en: Messages = {
   'player.miniOn': 'Floating player',
   'player.pinOn': 'Always on top',
   'player.nowPlaying': (title) => `Now playing: ${title}`,
+  'ambient.label': 'Ambient screen',
 
   'sleep.label': 'Sleep timer',
   'sleep.off': 'Off',
@@ -207,6 +209,8 @@ export const en: Messages = {
     'Station data from the free community directory radio-browser.info. Streams come directly from the stations.',
   'settings.privacy':
     'SysRadio collects no data. Favorites and settings stay on this device. To find updates, SysRadio asks GitHub for the latest version.',
+  'settings.privacyStore':
+    'SysRadio collects no data. Favorites and settings stay on this device. Updates come through the Amazon Appstore.',
 
   'settings.openSource': 'SysRadio is free software under the MIT License.',
   'settings.sourceCode': 'Source code on GitHub',

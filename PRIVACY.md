@@ -5,7 +5,9 @@ account, no analytics, no tracking and no advertising.
 
 SysRadio saves your favorite stations, liked songs, station and song history and settings
 in the app data folder on your device. Android can also back up this data (see below).
-Uninstalling SysRadio and deleting that folder removes it.
+Uninstalling SysRadio and deleting that folder removes it. Station logos that SysRadio has
+downloaded are kept in its cache folder on your device (up to 20 MB) so they show up faster
+next time; they are not part of the Android backup.
 
 Song history saves the last 100 titles reported by stations, along with the station name
 and time. You can turn off new entries in Settings. Clearing song history leaves your

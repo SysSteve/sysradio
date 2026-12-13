@@ -64,4 +64,13 @@ class MediaLogicTest {
         assertEquals(false, station.hls)
         assertEquals("", station.artworkUrl)
     }
+
+    @Test
+    fun screenIsHeldOnlyWhileAStationPlaysOrConnects() {
+        val held = listOf(RadioEngine.CONNECTING, RadioEngine.PLAYING, RadioEngine.RECONNECTING)
+        for (status in held) assertTrue(status, RadioState(status, "s1", "", null).holdsScreen)
+        for (status in listOf(RadioEngine.IDLE, RadioEngine.ERROR)) {
+            assertEquals(status, false, RadioState(status, "s1", "", null).holdsScreen)
+        }
+    }
 }

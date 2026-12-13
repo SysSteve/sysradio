@@ -9,14 +9,21 @@
     levels,
     active,
     bars = 28,
-  }: { levels: (count: number) => number[] | null; active: boolean; bars?: number } = $props();
+    paused = false,
+  }: {
+    levels: (count: number) => number[] | null;
+    active: boolean;
+    bars?: number;
+    /** Nothing is seen (the TV's ambient screen covers it): no drawing, no polling for levels. */
+    paused?: boolean;
+  } = $props();
 
   let canvas: HTMLCanvasElement | undefined = $state();
   const reduced =
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   $effect(() => {
-    if (!canvas) return;
+    if (!canvas || paused) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const shown = new Array(bars).fill(0);

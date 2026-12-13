@@ -27,6 +27,13 @@ pub struct NativeState {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceInfo {
     pub tv: bool,
+    /// `github` (own signature, debug build) or `store` (re-signed by a store). iOS does not send it.
+    #[serde(default = "default_distribution")]
+    pub distribution: String,
+}
+
+fn default_distribution() -> String {
+    "github".into()
 }
 
 #[derive(Serialize)]

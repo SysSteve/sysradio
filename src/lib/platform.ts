@@ -35,14 +35,19 @@ export interface Capabilities {
   globalShortcuts: 'yes' | 'no' | 'wayland';
   /** The shortcut editor needs a hardware keyboard. */
   keyboardShortcuts: boolean;
-  /** `notify`: only tell about a new version (deb, rpm, mobile); `install`: download and restart. */
-  updates: 'install' | 'notify';
+  /**
+   * `notify`: only tell about a new version (deb, rpm, mobile); `install`: download and restart;
+   * `none`: a store updates the app (no check, no update UI).
+   */
+  updates: 'install' | 'notify' | 'none';
   equalizer: boolean;
   spectrum: boolean;
   /** `web`: the UI feeds the Media Session API; `native`: a native player does. */
   mediaControls: 'web' | 'native';
   /** The app has its own volume and mute; where hardware keys or the TV remote set it, it has not. */
   appVolume: boolean;
+  /** Holiday decorations (winter scene, snow). Off on TV: too heavy for weak sticks. */
+  festive: boolean;
 }
 
 /** The full desktop feature set (Windows, macOS, a plain browser). */
@@ -60,6 +65,7 @@ export const DESKTOP_CAPABILITIES: Capabilities = {
   spectrum: true,
   mediaControls: 'web',
   appVolume: true,
+  festive: true,
 };
 
 /** Phone or TV: none of the desktop window features. */
@@ -76,13 +82,22 @@ const MOBILE_CAPABILITIES: Capabilities = {
   appVolume: false,
 };
 
-/** `?simulate=phone|tv|wayland|notify` in the browser variant; anything else changes nothing. */
+/** TV: the mobile set without the holiday animation (too heavy for weak sticks). */
+const TV_CAPABILITIES: Capabilities = {
+  ...MOBILE_CAPABILITIES,
+  form: 'tv',
+  festive: false,
+};
+
+/** `?simulate=phone|tv|store|wayland|notify` in the browser variant; anything else changes nothing. */
 export function simulatedCapabilities(search: string): Capabilities {
   switch (new URLSearchParams(search).get('simulate')) {
     case 'phone':
       return { ...MOBILE_CAPABILITIES, form: 'phone' };
     case 'tv':
-      return { ...MOBILE_CAPABILITIES, form: 'tv' };
+      return TV_CAPABILITIES;
+    case 'store':
+      return { ...TV_CAPABILITIES, updates: 'none' };
     case 'wayland':
       return { ...DESKTOP_CAPABILITIES, globalShortcuts: 'wayland' };
     case 'notify':
@@ -128,6 +143,8 @@ export function tauriCapabilities(input: {
   nativeMediaControls?: boolean;
   /** Set by the native media plugin on mobile (Fire TV, Android TV). */
   tv?: boolean;
+  /** Set by the native media plugin: the build was re-signed by a store, which updates it. */
+  store?: boolean;
 }): Capabilities {
   const { os, bundle, wayland } = input;
   if (os === 'android' || os === 'ios') {
@@ -135,11 +152,12 @@ export function tauriCapabilities(input: {
     // it also carries equalizer and spectrum as an audio stage; iOS has neither for now.
     const effects = os === 'android';
     return {
-      ...MOBILE_CAPABILITIES,
+      ...(input.tv ? TV_CAPABILITIES : MOBILE_CAPABILITIES),
       form: input.tv ? 'tv' : 'phone',
       equalizer: effects,
       spectrum: effects,
       mediaControls: 'native',
+      updates: input.store ? 'none' : 'notify',
     };
   }
   const packaged = bundle === 'deb' || bundle === 'rpm' || bundle === 'pacman';
@@ -165,6 +183,8 @@ export interface Platform {
   capabilities: Capabilities;
   /** Native player of the mobile shell (Android, iOS); null where the web view plays. */
   native: NativeMedia | null;
+  /** TV: ends the app (task and process); the caller stops playback first. A no-op elsewhere. */
+  quit(): Promise<void>;
   /** Hardware back button (Android); a no-op elsewhere. Returns the unsubscribe function. */
   onBack(handler: () => void): Promise<() => void>;
   /** Playable URL for a plain stream; `session` tags the "now playing" events. */
@@ -278,6 +298,7 @@ export async function tauriPlatform(): Promise<Platform> {
     wayland: info?.wayland ?? false,
     nativeMediaControls: info?.nativeMediaControls ?? false,
     tv: device?.tv ?? false,
+    store: device?.distribution === 'store',
   });
   // Desktop-only plugins are loaded where the capability exists (the mobile shell does not
   // even register them).
@@ -340,6 +361,12 @@ export async function tauriPlatform(): Promise<Platform> {
     showUi: (mini) => invoke('show_ui', { mini }),
     setMiniMode: (enabled) => invoke('set_mini_mode', { enabled }),
     hideWindow: () => invoke('hide_window'),
+    quit: async () => {
+      // The store saves 300 ms after the last write and the native quit kills the process soon
+      // after, so write it out first. A failed flush must not keep the app open.
+      await store.save().catch(() => {});
+      await native?.quit();
+    },
     showWindow: () => invoke('show_current_window'),
     async setGlobalShortcuts(list, handler) {
       // Not available (mobile) or not allowed by the compositor (Wayland): all of them fail.
@@ -368,6 +395,7 @@ export async function tauriPlatform(): Promise<Platform> {
     version: () => getVersion(),
     openUrl: (url) => opener.openUrl(url),
     async checkUpdate() {
+      if (capabilities.updates === 'none') return null;
       if (capabilities.updates === 'notify') {
         const release = await invoke<UpdateInfo>('latest_release');
         return isNewerVersion(release.version, await getVersion()) ? release : null;
@@ -550,6 +578,7 @@ export function browserPlatform(search = window.location.search): Platform {
     showUi: async () => {},
     setMiniMode: async (enabled) => void post('mini-mode', enabled),
     hideWindow: async () => {},
+    quit: async () => {},
     showWindow: async () => {},
     setGlobalShortcuts: async () => [],
     getAutostart: async () => false,
@@ -558,6 +587,7 @@ export function browserPlatform(search = window.location.search): Platform {
     openUrl: async (url) => void window.open(url, '_blank', 'noopener'),
     // Tests simulate an update with localStorage `sysradio:fake-update` = version.
     async checkUpdate() {
+      if (capabilities.updates === 'none') return null;
       const version = localStorage.getItem('sysradio:fake-update');
       return version ? { version, notes: 'Sample notes' } : null;
     },

@@ -232,6 +232,15 @@
     background: var(--brand-soft);
   }
 
+  /*
+   * Rows are positioned, so each paints as one layer in DOM order: the next row's background
+   * (the playing row's tint) would cover the bottom of the focus ring of the row above.
+   * The focused row goes on top so its ring is always whole.
+   */
+  .row:focus-within {
+    z-index: 1;
+  }
+
   .row.lifted {
     background: var(--surface);
     outline: 2px solid var(--brand);

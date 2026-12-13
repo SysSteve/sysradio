@@ -12,7 +12,8 @@
   const notifyOnly = $derived(app.platform.capabilities.updates === 'notify');
   const status = $derived(app.updateStatus);
   const shown = $derived(
-    !!app.update &&
+    app.platform.capabilities.updates !== 'none' &&
+      !!app.update &&
       !app.updateDismissed &&
       ['available', 'downloading', 'installing', 'failed'].includes(status),
   );

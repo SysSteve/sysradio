@@ -326,7 +326,7 @@ test('sleep timer stops playback after the chosen time', async ({ page }) => {
   await expect(player.getByRole('button', { name: 'Stopp' })).toBeVisible();
   await player.getByRole('button', { name: 'Schlaf-Timer' }).click();
   // Really on top (not clipped by the player): the element at the option's centre is the option.
-  for (const name of ['Aus', '15 Minuten', '90 Minuten']) {
+  for (const name of ['Aus', '15 Minuten', '90 Minuten', '180 Minuten']) {
     const box = (await page.getByRole('radio', { name }).boundingBox())!;
     const hit = await page.evaluate(
       ([x, y]) => document.elementFromPoint(x!, y!)?.closest('label')?.textContent?.trim(),
@@ -346,6 +346,17 @@ test('sleep timer stops playback after the chosen time', async ({ page }) => {
   await expect(player.getByRole('button', { name: 'Abspielen' })).toBeVisible();
   await expect(page.getByText('Schlaf-Timer abgelaufen: Wiedergabe gestoppt.')).toBeVisible();
   await expect(player.getByRole('button', { name: 'Schlaf-Timer' })).toBeVisible();
+});
+
+test('sleep timer offers up to three hours and counts down above 99 minutes', async ({ page }) => {
+  await open(page, ['s1']);
+  await page.getByRole('button', { name: 'Schlaf-Timer' }).click();
+  await expect(page.getByRole('radio')).toHaveCount(7);
+  await page.getByRole('radio', { name: '180 Minuten' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Schlaf-Timer: stoppt in 180 Min.' }),
+  ).toBeVisible();
+  await expect(page.locator('.badge')).toHaveText('180');
 });
 
 test.describe('holiday mode', () => {
