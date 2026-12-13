@@ -1,16 +1,15 @@
 package de.syssteve.sysradio.media
 
 import android.app.Activity
-import android.app.UiModeManager
 import android.content.ComponentName
 import android.content.Context
-import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -374,15 +373,21 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
 
     private fun emit(extras: Bundle) {
         val json = extras.getString(Cmd.JSON) ?: return
-        trigger("state", JSObject(json))
+        val state = JSObject(json)
+        if (isTv()) keepScreenOn(state.optString("status") .let(RadioState::holdsScreen))
+        trigger("state", state)
     }
 
     // --- Device and window -------------------------------------------------------------------
 
-    private fun isTv(): Boolean {
-        val ui = activity.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
-        return ui.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
-            activity.packageManager.hasSystemFeature("amazon.hardware.fire_tv")
+    private fun isTv(): Boolean = isTelevision(activity)
+
+    /** TV only: keeps the display on while the app is in front; the service holds a lock for the rest. */
+    private fun keepScreenOn(on: Boolean) {
+        activity.runOnUiThread {
+            val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            if (on) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
+        }
     }
 
     /**
