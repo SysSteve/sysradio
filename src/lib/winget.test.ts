@@ -11,7 +11,7 @@ import {
   // @ts-expect-error plain JS module without types
 } from '../../scripts/winget.mjs';
 
-const dir = 'winget/1.1.2';
+const dir = 'src/lib/fixtures/winget-1.1.2';
 const files = [
   'SysSteve.SysRadio.yaml',
   'SysSteve.SysRadio.installer.yaml',
