@@ -77,6 +77,9 @@ On iPhone, you can [build it yourself](#iphone-build-it-yourself).
 - **Your own stations:** add any stream by URL, including `.pls`, `.m3u` and HLS (`.m3u8`)
   playlists.
 - **Favorites and history:** reorder favorites with drag and drop or the keyboard.
+- **Song history** shows the last 100 titles reported by your stations, with the station and time.
+  Tap the heart to keep a song in **Liked songs** even after you clear the history. You can
+  search for a title on Spotify, Apple Music or YouTube from either list.
 - **Now playing:** song titles from the stream, in the window, the tray tooltip and the system
   media overlay.
 - **Equalizer:** 10 bands, 12 presets and your own.

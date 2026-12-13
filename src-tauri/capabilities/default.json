@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the SysRadio windows may do on every platform: own commands and events, store and opening the project page.",
+  "description": "Own commands and events, store, project links and user-initiated song searches.",
   "windows": ["main", "mini"],
   "permissions": [
     "core:default",
@@ -9,7 +9,12 @@
     "store:default",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://github.com/SysSteve/*" }]
+      "allow": [
+        { "url": "https://github.com/SysSteve/*" },
+        { "url": "https://open.spotify.com/search/*" },
+        { "url": "https://music.apple.com/search[?]term=*" },
+        { "url": "https://www.youtube.com/results[?]search_query=*" }
+      ]
     }
   ]
 }

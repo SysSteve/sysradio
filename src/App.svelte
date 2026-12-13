@@ -5,7 +5,7 @@
   import Settings from '@lucide/svelte/icons/settings';
   import SlidersVertical from '@lucide/svelte/icons/sliders-vertical';
   import Star from '@lucide/svelte/icons/star';
-  import type { Component } from 'svelte';
+  import { untrack, type Component } from 'svelte';
   import type { AppState, Tab } from './lib/app.svelte';
   import { tick } from 'svelte';
   import { AmbientController, isMediaKey, type AmbientView } from './lib/ambient';
@@ -16,10 +16,9 @@
   import type { PlayerSnapshot, ShortcutAction } from './lib/types';
   import AmbientScreen from './components/AmbientView.svelte';
   import EqualizerView from './components/EqualizerView.svelte';
-  import FavoritesView from './components/FavoritesView.svelte';
+  import LibraryView from './components/LibraryView.svelte';
   import Notice from './components/Notice.svelte';
   import PlayerBar from './components/PlayerBar.svelte';
-  import RecentView from './components/RecentView.svelte';
   import SearchView from './components/SearchView.svelte';
   import SettingsView from './components/SettingsView.svelte';
   import UpdateBanner from './components/UpdateBanner.svelte';
@@ -36,7 +35,7 @@
 
   /**
    * TV: the remote's D-pad moves the focus by geometry. The focus starts on the play button,
-   * or, while nothing is selected to play, on the first control of the open tab.
+   * then falls back to the first favorite or the first control of the open tab.
    */
   function startControl(): HTMLElement | null {
     const play = document.querySelector<HTMLElement>('[data-start-focus]:not(:disabled)');
@@ -190,6 +189,19 @@
         },
       })
       .catch(() => {});
+  });
+
+  // Observe the accepted title on both players. Clearing history must not reinsert it.
+  $effect(() => {
+    if (!app.ready || !app.settings.songHistory) return;
+    const song = app.currentSong;
+    if (song) untrack(() => app.rememberSong(song));
+  });
+  $effect(() => {
+    if (app.ready) void app.platform.save('songHistory', app.songHistory);
+  });
+  $effect(() => {
+    if (app.ready) void app.platform.save('likedSongs', app.likedSongs);
   });
 
   // Events from the tray, the floating player and "now playing" from the stream proxy.
@@ -404,12 +416,12 @@
   <main id="inhalt" tabindex="-1">
     <Notice {app} />
     <div id="panel" role="tabpanel" aria-labelledby="tab-{app.tab}">
-      {#if app.tab === 'favorites'}
-        <FavoritesView {app} />
+      {#if app.tab === 'favorites' || app.tab === 'recent'}
+        {#key app.tab}
+          <LibraryView {app} favorites={app.tab === 'favorites'} />
+        {/key}
       {:else if app.tab === 'search'}
         <SearchView {app} />
-      {:else if app.tab === 'recent'}
-        <RecentView {app} />
       {:else if app.tab === 'eq'}
         <EqualizerView {app} />
       {:else}

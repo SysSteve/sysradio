@@ -130,6 +130,7 @@ export interface Settings {
   /** Holiday decorations: automatic in season (Dec 1 – Jan 6) or never. */
   festive: 'auto' | 'off';
   announceTitles: boolean;
+  songHistory: boolean;
   visualizer: boolean;
   /** Look for new versions on start and every few hours. */
   autoUpdate: boolean;
