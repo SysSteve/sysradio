@@ -4,14 +4,16 @@
   import { portal } from '../lib/portal';
   import { tooltip } from '../lib/tooltip';
 
-  /** Moon button with a small panel of radio buttons: off, 15 … 90 minutes. */
+  /** Moon button with a small panel of radio buttons: off, 15 … 180 minutes. */
   let { app }: { app: AppState } = $props();
   const t = $derived(app.t);
-  const OPTIONS = [15, 30, 45, 60, 90];
+  const OPTIONS = [15, 30, 60, 90, 120, 180];
 
   let open = $state(false);
   /** Fixed position next to the button: the player clips everything that sticks out. */
   let place = $state({ top: 0, right: 0 });
+  /** The button's vertical extent: the panel opens below it, or above when there is no room. */
+  let anchor = { top: 0, bottom: 0 };
   let root: HTMLDivElement | undefined = $state();
   let button: HTMLButtonElement | undefined = $state();
   let panel: HTMLFieldSetElement | undefined = $state();
@@ -29,6 +31,15 @@
 
   $effect(() => {
     if (left === null) chosen = null;
+  });
+
+  // With seven options the panel can be taller than the room below the button (TV, short windows).
+  $effect(() => {
+    if (!panel) return;
+    const height = panel.offsetHeight;
+    if (place.top + height <= window.innerHeight - 8) return;
+    const above = Math.round(anchor.top - 6 - height);
+    place.top = above >= 8 ? above : Math.max(8, window.innerHeight - 8 - height);
   });
 
   $effect(() => {
@@ -68,6 +79,7 @@
     onclick={() => {
       if (!open && button) {
         const rect = button.getBoundingClientRect();
+        anchor = { top: rect.top, bottom: rect.bottom };
         place = {
           top: Math.round(rect.bottom + 6),
           right: Math.max(8, Math.round(window.innerWidth - rect.right)),

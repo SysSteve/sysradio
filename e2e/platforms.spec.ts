@@ -12,7 +12,7 @@ const shot = (page: Page, name: string, scheme: string) =>
   page.screenshot({ path: `test-results/screens/platform-${name}-${scheme}.png` });
 
 /** Switches and buttons that only make sense in a desktop window. */
-async function expectNoDesktopControls(page: Page, openSettings = true) {
+async function expectNoDesktopControls(page: Page, openSettings = true, festive = true) {
   await expect(page.getByRole('button', { name: 'Immer im Vordergrund' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Floating Player' })).toHaveCount(0);
   if (openSettings) await page.getByRole('tab', { name: 'Einstellungen' }).click();
@@ -21,7 +21,7 @@ async function expectNoDesktopControls(page: Page, openSettings = true) {
   await expect(page.getByRole('switch', { name: /Vordergrund/ })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Tastenkürzel' })).toHaveCount(0);
   // Settings that work everywhere stay.
-  await expect(page.getByRole('switch', { name: 'Weihnachtsmodus' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Weihnachtsmodus' })).toHaveCount(festive ? 1 : 0);
 }
 
 test('desktop without simulation keeps every window control', async ({ page }) => {
@@ -34,6 +34,17 @@ test('desktop without simulation keeps every window control', async ({ page }) =
   await page.getByRole('tab', { name: 'Einstellungen' }).click();
   await expect(page.getByRole('switch', { name: /Beim Anmelden starten/ })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Systemweit' })).toBeVisible();
+});
+
+test('phone and desktop keep the holiday animation in season', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+  for (const path of ['/?simulate=phone', '/']) {
+    await open(page, ['s1'], { festive: 'auto' }, path);
+    await expect(page.getByTestId('winter-scene')).toBeVisible();
+    await page.getByRole('tab', { name: 'Einstellungen' }).click();
+    await expect(page.getByRole('switch', { name: 'Weihnachtsmodus' })).toBeVisible();
+    await page.evaluate(() => sessionStorage.clear());
+  }
 });
 
 test.describe('phone', () => {
@@ -219,16 +230,18 @@ test.describe('tv', () => {
         'aria-selected',
         'true',
       );
-      const festive = page.getByRole('switch', { name: 'Weihnachtsmodus' });
-      await pressUntil(page, 'ArrowDown', /^Weihnachtsmodus/, 20);
-      await expect(festive).toBeFocused();
-      const before = await festive.isChecked();
+      // No holiday switch on the TV (the animation never runs there); the others work.
+      await expect(page.getByRole('switch', { name: 'Weihnachtsmodus' })).toHaveCount(0);
+      const announce = page.getByRole('switch', { name: /^Titelwechsel/ });
+      await pressUntil(page, 'ArrowDown', /^Titelwechsel/, 20);
+      await expect(announce).toBeFocused();
+      const before = await announce.isChecked();
       await page.keyboard.press('Enter');
-      expect(await festive.isChecked()).toBe(!before);
+      expect(await announce.isChecked()).toBe(!before);
       await page.keyboard.press('Enter');
-      expect(await festive.isChecked()).toBe(before);
+      expect(await announce.isChecked()).toBe(before);
       await shot(page, 'tv-settings', scheme);
-      await expectNoDesktopControls(page, false);
+      await expectNoDesktopControls(page, false, false);
       // And out again with Back.
       await page.keyboard.press('Escape');
       await expect(page.getByRole('tab', { name: 'Favoriten' })).toHaveAttribute(
@@ -255,6 +268,41 @@ test.describe('tv', () => {
     await expect(page.getByRole('button', { name: 'Abspielen', exact: true })).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Stopp' })).toBeVisible();
+  });
+
+  test('tv: transport group centred on the card, sleep timer at the right edge', async ({
+    page,
+  }) => {
+    await open(page, ['s1', 's2'], { lastStationId: 's2' }, '/?simulate=tv');
+    await expect(page.getByRole('button', { name: 'Abspielen', exact: true })).toBeVisible();
+    const card = (await page.locator('.player').boundingBox())!;
+    const play = (await page
+      .getByRole('button', { name: 'Abspielen', exact: true })
+      .boundingBox())!;
+    const prev = (await page.getByRole('button', { name: 'Vorheriger Favorit' }).boundingBox())!;
+    const next = (await page.getByRole('button', { name: 'Nächster Favorit' }).boundingBox())!;
+    expect(Math.abs(play.x + play.width / 2 - (card.x + card.width / 2))).toBeLessThanOrEqual(2);
+    const moon = (await page.getByRole('button', { name: /^Schlaf-Timer/ }).boundingBox())!;
+    expect(moon.x).toBeGreaterThan(next.x + next.width);
+    expect(card.x + card.width - (moon.x + moon.width)).toBeLessThanOrEqual(24);
+    // Previous and next sit symmetrically around play.
+    expect(
+      Math.abs(play.x - (prev.x + prev.width) - (next.x - (play.x + play.width))),
+    ).toBeLessThanOrEqual(2);
+  });
+
+  test('tv: no holiday animation even in season, the spectrum shows', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
+    await open(page, ['s1'], { festive: 'auto' }, '/?simulate=tv');
+    await expect(page.locator('.player').getByRole('heading')).toBeVisible();
+    await expect(page.getByTestId('festive')).toHaveCount(0);
+    await expect(page.getByTestId('winter-scene')).toHaveCount(0);
+    await expect(page.getByTestId('festive-tree')).toHaveCount(0);
+    await expect(page.getByTestId('spectrum')).toBeVisible();
+    // The saved setting is untouched.
+    expect(await page.evaluate(() => localStorage.getItem('sysradio:settings'))).toContain(
+      '"festive":"auto"',
+    );
   });
 
   test('tv: nothing selected, the focus starts on the first station', async ({ page }) => {

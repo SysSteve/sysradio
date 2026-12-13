@@ -36,6 +36,7 @@ describe('simulatedCapabilities', () => {
       spectrum: true,
       mediaControls: 'web',
       appVolume: true,
+      festive: true,
     });
   });
 
@@ -50,6 +51,12 @@ describe('simulatedCapabilities', () => {
       expect(caps.mediaControls).toBe('web');
     },
   );
+
+  it('only the TV drops the holiday animation', () => {
+    for (const sim of ['', 'phone', 'wayland', 'notify'])
+      expect(simulatedCapabilities(`?simulate=${sim}`).festive).toBe(true);
+    expect(simulatedCapabilities('?simulate=tv').festive).toBe(false);
+  });
 
   it('wayland only changes the system-wide shortcuts', () => {
     expect(simulatedCapabilities('?simulate=wayland')).toEqual({
@@ -130,6 +137,10 @@ describe('tauriCapabilities', () => {
       for (const key of DESKTOP_ONLY) expect(caps[key], key).toBe(false);
     }
     expect(tauriCapabilities({ ...base, os: 'android', bundle: null, tv: true }).form).toBe('tv');
+    const tv = tauriCapabilities({ ...base, os: 'android', bundle: null, tv: true });
+    expect(tv.festive).toBe(false);
+    const phone = tauriCapabilities({ ...base, os: 'android', bundle: null });
+    expect(phone.festive).toBe(true);
   });
 
   it('lets the native player own the media controls on Android and iOS, with equalizer and spectrum on Android only', () => {

@@ -50,8 +50,8 @@
   --space-6: 32px;
   --size-touch: 44px;
   --size-focus-tv: 3px;
-  --size-tv-overscan-x: 48px;
-  --size-tv-overscan-y: 27px;
+  --size-tv-overscan-x: 24px;
+  --size-tv-overscan-y: 14px;
   --size-logo-tv: 112px;
   --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
   --font-size-sm: 0.8125rem;

@@ -122,43 +122,45 @@
   </div>
 
   <div class="controls">
-    <button
-      class="hero-btn"
-      aria-label={t('player.previous')}
-      aria-keyshortcuts={keys('previous')}
-      disabled={!hasFavorites}
-      use:tooltip={tip('previous', t('player.previous'))}
-      onclick={() => app.run('previous')}
-    >
-      <SkipBack size={20} aria-hidden="true" />
-    </button>
-    <button
-      class="play"
-      data-start-focus
-      aria-label={player.active ? t('player.stop') : t('player.play')}
-      aria-keyshortcuts={keys('toggle')}
-      disabled={!station}
-      use:tooltip={tip('toggle', player.active ? t('player.stop') : t('player.play'))}
-      onclick={() => player.toggle()}
-    >
-      {#if busy}
-        <LoaderCircle size={26} class="spin" aria-hidden="true" />
-      {:else if player.active}
-        <Square size={20} fill="currentColor" aria-hidden="true" />
-      {:else}
-        <Play size={26} fill="currentColor" aria-hidden="true" />
-      {/if}
-    </button>
-    <button
-      class="hero-btn"
-      aria-label={t('player.next')}
-      aria-keyshortcuts={keys('next')}
-      disabled={!hasFavorites}
-      use:tooltip={tip('next', t('player.next'))}
-      onclick={() => app.run('next')}
-    >
-      <SkipForward size={20} aria-hidden="true" />
-    </button>
+    <div class="transport">
+      <button
+        class="hero-btn"
+        aria-label={t('player.previous')}
+        aria-keyshortcuts={keys('previous')}
+        disabled={!hasFavorites}
+        use:tooltip={tip('previous', t('player.previous'))}
+        onclick={() => app.run('previous')}
+      >
+        <SkipBack size={20} aria-hidden="true" />
+      </button>
+      <button
+        class="play"
+        data-start-focus
+        aria-label={player.active ? t('player.stop') : t('player.play')}
+        aria-keyshortcuts={keys('toggle')}
+        disabled={!station}
+        use:tooltip={tip('toggle', player.active ? t('player.stop') : t('player.play'))}
+        onclick={() => player.toggle()}
+      >
+        {#if busy}
+          <LoaderCircle size={26} class="spin" aria-hidden="true" />
+        {:else if player.active}
+          <Square size={20} fill="currentColor" aria-hidden="true" />
+        {:else}
+          <Play size={26} fill="currentColor" aria-hidden="true" />
+        {/if}
+      </button>
+      <button
+        class="hero-btn"
+        aria-label={t('player.next')}
+        aria-keyshortcuts={keys('next')}
+        disabled={!hasFavorites}
+        use:tooltip={tip('next', t('player.next'))}
+        onclick={() => app.run('next')}
+      >
+        <SkipForward size={20} aria-hidden="true" />
+      </button>
+    </div>
 
     {#if caps.appVolume}
       <div class="volume-group">
@@ -533,7 +535,13 @@
     line-clamp: 2;
   }
 
+  /* TV: logo, name, title and transport share one centre line. */
+  :global(:root[data-form='tv']) .info {
+    text-align: center;
+  }
+
   :global(:root[data-form='tv']) .line {
+    justify-content: center;
     flex-wrap: wrap;
     font-size: var(--font-size-md);
   }
@@ -543,9 +551,9 @@
    * full width below it (two lines before it gets cut), the star in the top corner.
    */
   :global(:root[data-form='tv']) .top {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: 1fr auto 1fr;
     grid-template-areas:
-      'logo . star'
+      '. logo star'
       'info info info';
     align-items: start;
     row-gap: var(--space-4);
@@ -567,6 +575,7 @@
 
   :global(:root[data-form='tv']) .star {
     grid-area: star;
+    justify-self: end;
   }
 
   :global(:root[data-form='tv']) .tree-slot {
@@ -595,6 +604,34 @@
 
   :global(:root:is([data-form='phone'], [data-form='tv'])) .window-group {
     margin-inline-start: auto;
+  }
+
+  /* Previous, play and next move as one group; only on TV it is a box of its own. */
+  .transport {
+    display: contents;
+  }
+
+  /*
+   * TV: the card stands beside the list. The transport group sits on the card's centre line
+   * (equal outer columns), the sleep timer at the right edge without pushing it off-centre.
+   */
+  :global(:root[data-form='tv']) .controls {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: var(--space-3);
+  }
+
+  :global(:root[data-form='tv']) .transport {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  :global(:root[data-form='tv']) .window-group {
+    grid-column: 3;
+    justify-self: end;
+    margin-inline-start: 0;
   }
 
   :global(:root:is([data-form='phone'], [data-form='tv'])) .retry {

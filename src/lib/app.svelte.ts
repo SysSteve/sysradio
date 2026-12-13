@@ -76,7 +76,11 @@ export class AppState {
   now = $state(Date.now());
   /** True while the holiday decorations are due (setting on automatic and within the season). */
   get festive() {
-    return this.settings.festive === 'auto' && isFestiveSeason(new Date(this.now));
+    return (
+      this.platform.capabilities.festive &&
+      this.settings.festive === 'auto' &&
+      isFestiveSeason(new Date(this.now))
+    );
   }
   #sleepTimer: ReturnType<typeof setInterval> | undefined;
   /** Text for screen readers after drag and drop or similar silent changes. */

@@ -87,6 +87,7 @@
         },
         {
           id: 'festive',
+          available: caps.festive,
           label: t('settings.festive'),
           hint: t('settings.festiveHint'),
           checked: app.settings.festive === 'auto',

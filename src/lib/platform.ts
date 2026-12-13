@@ -43,6 +43,8 @@ export interface Capabilities {
   mediaControls: 'web' | 'native';
   /** The app has its own volume and mute; where hardware keys or the TV remote set it, it has not. */
   appVolume: boolean;
+  /** Holiday decorations (winter scene, snow). Off on TV: too heavy for weak sticks. */
+  festive: boolean;
 }
 
 /** The full desktop feature set (Windows, macOS, a plain browser). */
@@ -60,6 +62,7 @@ export const DESKTOP_CAPABILITIES: Capabilities = {
   spectrum: true,
   mediaControls: 'web',
   appVolume: true,
+  festive: true,
 };
 
 /** Phone or TV: none of the desktop window features. */
@@ -76,13 +79,20 @@ const MOBILE_CAPABILITIES: Capabilities = {
   appVolume: false,
 };
 
+/** TV: the mobile set without the holiday animation (too heavy for weak sticks). */
+const TV_CAPABILITIES: Capabilities = {
+  ...MOBILE_CAPABILITIES,
+  form: 'tv',
+  festive: false,
+};
+
 /** `?simulate=phone|tv|wayland|notify` in the browser variant; anything else changes nothing. */
 export function simulatedCapabilities(search: string): Capabilities {
   switch (new URLSearchParams(search).get('simulate')) {
     case 'phone':
       return { ...MOBILE_CAPABILITIES, form: 'phone' };
     case 'tv':
-      return { ...MOBILE_CAPABILITIES, form: 'tv' };
+      return TV_CAPABILITIES;
     case 'wayland':
       return { ...DESKTOP_CAPABILITIES, globalShortcuts: 'wayland' };
     case 'notify':
@@ -135,7 +145,7 @@ export function tauriCapabilities(input: {
     // it also carries equalizer and spectrum as an audio stage; iOS has neither for now.
     const effects = os === 'android';
     return {
-      ...MOBILE_CAPABILITIES,
+      ...(input.tv ? TV_CAPABILITIES : MOBILE_CAPABILITIES),
       form: input.tv ? 'tv' : 'phone',
       equalizer: effects,
       spectrum: effects,
