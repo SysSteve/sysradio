@@ -37,6 +37,7 @@ class FakeNative implements NativeMedia {
     return { tv: false };
   }
   async moveToBack() {}
+  async quit() {}
   async onBack() {
     return () => {};
   }

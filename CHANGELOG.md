@@ -6,6 +6,32 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-13
+
+### Added
+
+- Station logos are kept on your device (up to 20 MB), so lists show them right away after a
+  restart and SysRadio downloads fewer of them.
+- TV: a power button after Settings quits SysRadio and stops the music. Back still leaves the
+  radio playing in the background.
+
+### Changed
+
+- SysRadio downloads at most four station logos at a time and gives a logo that fails to load
+  one more try a few seconds later.
+- Android: station logos are loaded over HTTPS with the full certificate check against the
+  system's certificates, but without downloading certificate revocation lists. Logos are only
+  shown as pictures; streams, the station directory and the update check still check
+  revocation.
+
+### Fixed
+
+- Fire TV: SysRadio no longer freezes or crashes when a list shows many stations, such as all
+  countries at once. Checking the certificates of many logo servers at the same time used up
+  the memory Android gives the app.
+- TV: the focus ring is no longer cut off at the edges of a list, and the filter fields have
+  enough room that a focused field does not touch its neighbours.
+
 ## [1.1.2] - 2026-12-13
 
 ### Changed

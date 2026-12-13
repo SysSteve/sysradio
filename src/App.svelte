@@ -1,6 +1,7 @@
 <script lang="ts">
   import History from '@lucide/svelte/icons/history';
   import Search from '@lucide/svelte/icons/search';
+  import Power from '@lucide/svelte/icons/power';
   import Settings from '@lucide/svelte/icons/settings';
   import SlidersVertical from '@lucide/svelte/icons/sliders-vertical';
   import Star from '@lucide/svelte/icons/star';
@@ -149,6 +150,7 @@
   ];
   const tabs = $derived(ALL_TABS.filter((tab) => tab.id !== 'eq' || caps.equalizer));
   const tabButtons: Record<string, HTMLButtonElement> = {};
+  let quitButton = $state<HTMLButtonElement>();
 
   // Language of the document follows the UI language (screen readers, hyphenation).
   $effect(() => {
@@ -313,9 +315,29 @@
     app.run(action);
   }
 
+  /** TV only: no recent-apps swipe there, so the app has to be ended from inside. */
+  function quit() {
+    player.stop();
+    void app.platform.quit().catch(() => {});
+  }
+
+  /** TV: Left from the quit button goes back to the last tab (it is no tab itself). */
+  function onQuitKeydown(e: KeyboardEvent) {
+    if (e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    app.tab = tabs.at(-1)!.id;
+    tabButtons[app.tab]?.focus();
+  }
+
   /** Tabs pattern: arrow keys, Home and End move between tabs. */
   function onTabKeydown(e: KeyboardEvent) {
     const index = tabs.findIndex((tab) => tab.id === app.tab);
+    // TV: past the last tab lies the quit button, not the first tab again.
+    if (e.key === 'ArrowRight' && quitButton && e.target === tabButtons[tabs.at(-1)!.id]) {
+      e.preventDefault();
+      quitButton.focus();
+      return;
+    }
     const next =
       e.key === 'ArrowRight'
         ? (index + 1) % tabs.length
@@ -338,31 +360,45 @@
 <div class="shell" class:covered={ambientView.visible}>
   <PlayerBar {app} paused={ambientView.visible} />
 
-  <div
-    class="tabs"
-    role="tablist"
-    aria-label={t('tabs.label')}
-    tabindex="-1"
-    onkeydown={onTabKeydown}
-  >
-    {#each tabs as tab (tab.id)}
-      {@const Icon = tab.icon}
+  <div class="tabs">
+    <div
+      class="tablist"
+      role="tablist"
+      aria-label={t('tabs.label')}
+      tabindex="-1"
+      onkeydown={onTabKeydown}
+    >
+      {#each tabs as tab (tab.id)}
+        {@const Icon = tab.icon}
+        <button
+          bind:this={tabButtons[tab.id]}
+          id="tab-{tab.id}"
+          class="tab"
+          class:icon-only={tab.iconOnly}
+          title={tab.iconOnly ? t(`tabs.${tab.id}`) : undefined}
+          role="tab"
+          aria-selected={app.tab === tab.id}
+          aria-controls="panel"
+          tabindex={app.tab === tab.id ? 0 : -1}
+          onclick={() => (app.tab = tab.id)}
+        >
+          <Icon size={18} aria-hidden="true" />
+          <span class="tab-label" class:visually-hidden={tab.iconOnly}>{t(`tabs.${tab.id}`)}</span>
+        </button>
+      {/each}
+    </div>
+    {#if caps.form === 'tv'}
       <button
-        bind:this={tabButtons[tab.id]}
-        id="tab-{tab.id}"
-        class="tab"
-        class:icon-only={tab.iconOnly}
-        title={tab.iconOnly ? t(`tabs.${tab.id}`) : undefined}
-        role="tab"
-        aria-selected={app.tab === tab.id}
-        aria-controls="panel"
-        tabindex={app.tab === tab.id ? 0 : -1}
-        onclick={() => (app.tab = tab.id)}
+        bind:this={quitButton}
+        class="tab icon-only"
+        type="button"
+        onclick={quit}
+        onkeydown={onQuitKeydown}
       >
-        <Icon size={18} aria-hidden="true" />
-        <span class="tab-label" class:visually-hidden={tab.iconOnly}>{t(`tabs.${tab.id}`)}</span>
+        <Power size={18} aria-hidden="true" />
+        <span class="tab-label visually-hidden">{t('app.quit')}</span>
       </button>
-    {/each}
+    {/if}
   </div>
 
   <main id="inhalt" tabindex="-1">
@@ -428,6 +464,13 @@
     padding: var(--space-2) var(--space-2) 0;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
+  }
+
+  .tablist {
+    display: flex;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
   }
 
   .tab {

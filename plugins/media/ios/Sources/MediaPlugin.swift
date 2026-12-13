@@ -98,6 +98,11 @@ class MediaPlugin: Plugin {
     invoke.resolve()
   }
 
+  /// Android only (ends the app); iOS apps are never quit by the app itself.
+  @objc public func quit(_ invoke: Invoke) {
+    invoke.resolve()
+  }
+
   // MARK: From the Rust shell (not callable by the web view)
 
   @objc public func configure(_ invoke: Invoke) throws {

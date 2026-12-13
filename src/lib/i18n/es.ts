@@ -3,6 +3,7 @@ import type { Messages } from './de';
 /** Spanish (neutral, informal “tú”). */
 export const es: Messages = {
   'app.name': 'SysRadio',
+  'app.quit': 'Salir de SysRadio',
   'app.by': 'by SysSteve',
 
   'player.label': 'Reproductor',
@@ -192,6 +193,8 @@ export const es: Messages = {
     'Datos de emisoras del directorio comunitario y gratuito radio-browser.info. Los streams llegan directamente de las emisoras.',
   'settings.privacy':
     'SysRadio no recopila datos. Tus favoritos y ajustes se quedan en este dispositivo. Para las actualizaciones, SysRadio consulta en GitHub cuál es la versión más reciente.',
+  'settings.privacyStore':
+    'SysRadio no recopila datos. Tus favoritos y ajustes se quedan en este dispositivo. Las actualizaciones llegan a través de Amazon Appstore.',
 
   'settings.openSource': 'SysRadio es software libre con licencia MIT.',
   'settings.sourceCode': 'Código fuente en GitHub',

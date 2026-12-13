@@ -262,6 +262,11 @@
     gap: var(--space-1);
   }
 
+  /* TV: the focus ring (width plus offset) must not cover the neighbouring chip. */
+  :global(:root[data-form='tv']) .chips {
+    gap: var(--space-3);
+  }
+
   .chip {
     min-height: 30px;
     padding: 0 var(--space-3);
@@ -326,6 +331,12 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
     gap: var(--space-3);
     padding: var(--space-3);
+  }
+
+  /* TV: neighbours keep clear of the focus ring (width plus offset on every side). */
+  :global(:root[data-form='tv']) .filter-grid {
+    gap: var(--space-5);
+    padding: var(--space-4);
   }
 
   .filters .btn-link {

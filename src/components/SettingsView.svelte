@@ -95,6 +95,7 @@
         },
         {
           id: 'auto-update',
+          available: caps.updates !== 'none',
           label: t('settings.autoUpdate'),
           checked: app.settings.autoUpdate,
           set: (v: boolean) => (app.settings.autoUpdate = v),
@@ -167,25 +168,27 @@
       {t('app.by')}{version ? ` · ${t('settings.version', version)}` : ''}
     </p>
     <p class="hint">{t('settings.directory')}</p>
-    <p class="hint">{t('settings.privacy')}</p>
-    <div class="update-row">
-      <button
-        class="btn"
-        disabled={app.updateStatus === 'checking'}
-        onclick={() => app.checkForUpdate(true)}
-      >
-        {t('update.check')}
-      </button>
-      <p class="hint" role="status">
-        {#if app.updateStatus === 'checking'}{t('update.checking')}
-        {:else if app.updateStatus === 'current'}{t('update.upToDate')}
-        {:else if app.updateStatus === 'checkFailed'}{t('update.checkFailed')}
-        {:else if app.update && ['available', 'downloading', 'installing', 'failed'].includes(app.updateStatus)}{t(
-            'update.available',
-            app.update.version,
-          )}{/if}
-      </p>
-    </div>
+    <p class="hint">{t(caps.updates === 'none' ? 'settings.privacyStore' : 'settings.privacy')}</p>
+    {#if caps.updates !== 'none'}
+      <div class="update-row">
+        <button
+          class="btn"
+          disabled={app.updateStatus === 'checking'}
+          onclick={() => app.checkForUpdate(true)}
+        >
+          {t('update.check')}
+        </button>
+        <p class="hint" role="status">
+          {#if app.updateStatus === 'checking'}{t('update.checking')}
+          {:else if app.updateStatus === 'current'}{t('update.upToDate')}
+          {:else if app.updateStatus === 'checkFailed'}{t('update.checkFailed')}
+          {:else if app.update && ['available', 'downloading', 'installing', 'failed'].includes(app.updateStatus)}{t(
+              'update.available',
+              app.update.version,
+            )}{/if}
+        </p>
+      </div>
+    {/if}
     <p class="hint">{t('settings.openSource')}</p>
     <div class="links">
       <button class="btn" onclick={() => app.platform.openUrl(SOURCE_URL)}

@@ -474,6 +474,21 @@ for (const scheme of ['light', 'dark'] as const) {
     await shot(page, 'wayland-shortcuts', scheme);
   });
 
+  test(`store: no update switch, no check, no bar (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await open(page, ['s1'], {}, '/?simulate=store');
+    // Even with a newer version on offer, nothing asks for it.
+    await page.evaluate(() => localStorage.setItem('sysradio:fake-update', '9.9.9'));
+    await page.getByRole('tab', { name: 'Einstellungen' }).click();
+    await expect(page.getByText(/Updates kommen über den Amazon Appstore/)).toBeVisible();
+    await expect(page.getByRole('switch', { name: /Automatisch nach Updates suchen/ })).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole('button', { name: 'Nach Updates suchen' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Update' })).toHaveCount(0);
+    await shot(page, 'store-settings', scheme);
+  });
+
   test(`notify: a new version is pointed to, not installed (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.addInitScript(() => {

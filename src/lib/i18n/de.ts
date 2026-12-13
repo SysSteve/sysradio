@@ -1,6 +1,7 @@
 /** German texts (source language). Every other language must provide the same keys. */
 export const de = {
   'app.name': 'SysRadio',
+  'app.quit': 'SysRadio beenden',
   'app.by': 'by SysSteve',
 
   'player.label': 'Player',
@@ -191,6 +192,8 @@ export const de = {
     'Senderdaten vom freien Community-Verzeichnis radio-browser.info. Die Streams kommen direkt von den Sendern.',
   'settings.privacy':
     'SysRadio sammelt keine Daten. Favoriten und Einstellungen bleiben auf diesem Gerät. Für Updates fragt SysRadio bei GitHub nach der neuesten Version.',
+  'settings.privacyStore':
+    'SysRadio sammelt keine Daten. Favoriten und Einstellungen bleiben auf diesem Gerät. Updates kommen über den Amazon Appstore.',
 
   'settings.openSource': 'SysRadio ist freie Software unter der MIT-Lizenz.',
   'settings.sourceCode': 'Quellcode auf GitHub',

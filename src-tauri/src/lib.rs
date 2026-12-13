@@ -22,7 +22,7 @@ use streamproxy::proxy::{self, Proxy, ProxyInfo, TitleEvent};
 use streamproxy::release::{Release, ReleaseClient};
 use streamproxy::resolve::{Resolved, Resolver};
 use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
 const USER_AGENT: &str = concat!("SysRadio/", env!("CARGO_PKG_VERSION"));
@@ -178,6 +178,13 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::default().build())
         .setup(move |app| {
             let _ = handle_slot.set(app.handle().clone());
+            match app.path().app_cache_dir() {
+                Ok(dir) => app
+                    .state::<Arc<AppState>>()
+                    .proxy
+                    .set_cache_dir(dir.join("logos")),
+                Err(e) => log::warn!("no cache directory, logos stay in memory: {e}"),
+            }
             shell::setup(app)
         })
         .on_page_load(|webview, payload| {

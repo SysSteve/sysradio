@@ -19,8 +19,10 @@ export function tauriNativeMedia(): NativeMedia {
     setEq: (enabled, gains, preGainDb) => invoke(command('set_eq'), { enabled, gains, preGainDb }),
     setSpectrum: (enabled) => invoke(command('set_spectrum'), { enabled }),
     getState: () => invoke<NativeState>(command('get_state')),
-    deviceInfo: () => invoke<{ tv: boolean }>(command('device_info')),
+    deviceInfo: () =>
+      invoke<{ tv: boolean; distribution?: 'github' | 'store' }>(command('device_info')),
     moveToBack: () => invoke(command('move_to_back')),
+    quit: () => invoke(command('quit')),
     onState: (handler) => listen<NativeState>('state', handler),
     onSpectrum: (handler) => listen('spectrum', handler),
     onBack: (handler) => listen('back', () => handler()),

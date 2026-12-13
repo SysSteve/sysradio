@@ -13,19 +13,38 @@
     tone?: 'default' | 'hero';
   } = $props();
 
+  const RETRY_DELAY_MS = 3000;
+
   let failed = $state(false);
-  const src = $derived(favicon ? logoUrl(favicon) : '');
+  let retried = $state(false);
+  const baseSrc = $derived(favicon ? logoUrl(favicon) : '');
+  // The extra parameter keeps the browser from reusing the failed result; the proxy ignores it.
+  const src = $derived(retried ? `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}retry=1` : baseSrc);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
   $effect(() => {
     // A new station gets a fresh chance to show its logo.
-    void src;
+    void baseSrc;
     failed = false;
+    retried = false;
+    return () => clearTimeout(timer);
   });
+
+  function onError() {
+    // A busy proxy or a slow host often succeeds a moment later: one more try, then the placeholder.
+    if (retried) {
+      failed = true;
+      return;
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => (retried = true), RETRY_DELAY_MS);
+  }
 </script>
 
 <!-- Decorative: the station name is always written next to the logo. -->
 <span class="logo {tone}" style:--size="{size}px" aria-hidden="true">
   {#if src && !failed}
-    <img {src} alt="" width={size} height={size} loading="lazy" onerror={() => (failed = true)} />
+    <img {src} alt="" width={size} height={size} loading="lazy" onerror={onError} />
   {:else}
     <RadioIcon size={Math.round(size * 0.5)} />
   {/if}

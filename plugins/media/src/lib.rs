@@ -91,6 +91,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::get_state,
             commands::device_info,
             commands::move_to_back,
+            commands::quit,
             commands::register_listener,
             commands::remove_listener,
         ])

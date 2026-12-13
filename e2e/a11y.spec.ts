@@ -4,7 +4,7 @@ import { open, startScene } from './helpers';
 
 /**
  * Every view of the app in light and dark mode (WCAG 2.2 AA). New views are added here.
- * `path` simulates another platform (`?simulate=phone|tv|wayland|notify`) at its `viewport`;
+ * `path` simulates another platform (`?simulate=phone|tv|store|wayland|notify`) at its `viewport`;
  * `narrow: false` skips the 320 px check (TV).
  */
 const VIEWS: {
@@ -161,6 +161,21 @@ const VIEWS: {
     },
   },
   {
+    name: 'tv: quit button in the top bar, focused with the remote',
+    favorites: ['s1'],
+    path: '/?simulate=tv',
+    viewport: { width: 960, height: 540 },
+    narrow: false,
+    prepare: async (page) => {
+      await page.getByRole('tab', { name: 'Einstellungen' }).focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('button', { name: 'SysRadio beenden' })).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.getByRole('tab', { name: 'Einstellungen' })).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+    },
+  },
+  {
     name: 'tv: ambient screen',
     favorites: ['s1', 's2'],
     path: '/?simulate=tv',
@@ -184,6 +199,16 @@ const VIEWS: {
     prepare: async (page) => {
       await page.getByRole('tab', { name: 'Einstellungen' }).click();
       await page.getByRole('heading', { name: 'Tastenkürzel' }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    name: 'store: settings without update controls',
+    path: '/?simulate=store',
+    viewport: { width: 960, height: 540 },
+    narrow: false,
+    prepare: async (page) => {
+      await page.getByRole('tab', { name: 'Einstellungen' }).click();
+      await expect(page.getByText(/Updates kommen über den Amazon Appstore/)).toBeVisible();
     },
   },
   {

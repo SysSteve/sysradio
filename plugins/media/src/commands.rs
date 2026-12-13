@@ -101,6 +101,14 @@ pub(crate) async fn move_to_back<R: Runtime>(app: AppHandle<R>) -> Result<()> {
         .await
 }
 
+/// Android (TV): ends the app (task and process) after the page stopped playback.
+#[command]
+pub(crate) async fn quit<R: Runtime>(app: AppHandle<R>) -> Result<()> {
+    app.sysradio_media()
+        .call("quit", serde_json::json!({}))
+        .await
+}
+
 #[derive(Serialize)]
 struct Listen {
     event: String,

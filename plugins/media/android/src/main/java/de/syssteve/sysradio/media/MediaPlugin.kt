@@ -3,9 +3,11 @@ package de.syssteve.sysradio.media
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -276,6 +278,7 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
         main.post { refreshInsets(origin) }
         val result = JSObject()
         result.put("tv", isTv())
+        result.put("distribution", Distribution.detect(activity))
         invoke.resolve(result)
     }
 
@@ -291,6 +294,29 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
             val current = origin?.takeUnless { it.isFinishing || it.isDestroyed } ?: activity
             current.moveTaskToBack(true)
             invoke.resolve()
+        }
+    }
+
+    /**
+     * Android (TV has no recent-apps swipe): ends the app. The page flushes its store first.
+     * Here, on the main thread: stop playback, release the controller (like [onDestroy]) and stop
+     * the playback service, so it runs its own `onDestroy` (session, player, notification). Then
+     * the task is finished and removed. The result is sent before the process is killed, one
+     * second later ([QUIT_KILL_DELAY_MS]), so the memory is free again.
+     */
+    @Command
+    fun quit(invoke: Invoke) {
+        val origin = invoke.activity
+        main.post {
+            val current = origin?.takeUnless { it.isFinishing || it.isDestroyed } ?: activity
+            controller?.stop()
+            controller?.release()
+            controller = null
+            connecting = null
+            current.applicationContext.stopService(Intent(current, PlaybackService::class.java))
+            current.finishAndRemoveTask()
+            invoke.resolve()
+            main.postDelayed({ Process.killProcess(Process.myPid()) }, QUIT_KILL_DELAY_MS)
         }
     }
 
@@ -457,5 +483,6 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
         private const val TAG = "SysRadioMedia"
         private const val SPECTRUM_BACKLOG = 10
         private const val BACK_EVENT = "back"
+        private const val QUIT_KILL_DELAY_MS = 1000L
     }
 }

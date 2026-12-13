@@ -30,9 +30,11 @@ export interface NativeMedia {
   setEq(enabled: boolean, gains: number[], preGainDb: number): Promise<void>;
   setSpectrum(enabled: boolean): Promise<void>;
   getState(): Promise<NativeState>;
-  deviceInfo(): Promise<{ tv: boolean }>;
+  deviceInfo(): Promise<{ tv: boolean; distribution?: 'github' | 'store' }>;
   /** Android only (a no-op on iOS): send the app to the background. */
   moveToBack(): Promise<void>;
+  /** Android only (a no-op on iOS): finish the task and end the process. Stop playback first. */
+  quit(): Promise<void>;
   /**
    * Android only (never fires on iOS): the hardware back button, in every activity of the
    * process. Without a listener the system goes on (MainActivity: to the background).

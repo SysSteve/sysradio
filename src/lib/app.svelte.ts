@@ -368,6 +368,8 @@ export class AppState {
   // --- Updates -----------------------------------------------------------------------------
 
   #scheduleUpdateChecks() {
+    // A store updates the app itself: nothing is scheduled.
+    if (this.platform.capabilities.updates === 'none') return;
     const auto = () => {
       if (this.settings.autoUpdate) void this.checkForUpdate(false);
     };
@@ -377,6 +379,7 @@ export class AppState {
 
   /** `manual`: the user asked, so "up to date" and errors are shown too. */
   async checkForUpdate(manual: boolean) {
+    if (this.platform.capabilities.updates === 'none') return;
     if (['checking', 'downloading', 'installing'].includes(this.updateStatus)) return;
     if (manual) this.updateStatus = 'checking';
     try {

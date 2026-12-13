@@ -11,6 +11,7 @@ const COMMANDS: &[&str] = &[
     "get_state",
     "device_info",
     "move_to_back",
+    "quit",
     "register_listener",
     "remove_listener",
 ];

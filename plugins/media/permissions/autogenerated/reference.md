@@ -14,6 +14,7 @@ Everything the SysRadio web view needs from the native media player (not `config
 - `allow-get-state`
 - `allow-device-info`
 - `allow-move-to-back`
+- `allow-quit`
 - `allow-register-listener`
 - `allow-remove-listener`
 
@@ -126,6 +127,32 @@ Enables the play command without any pre-configured scope.
 <td>
 
 Denies the play command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`sysradio-media:allow-quit`
+
+</td>
+<td>
+
+Enables the quit command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`sysradio-media:deny-quit`
+
+</td>
+<td>
+
+Denies the quit command without any pre-configured scope.
 
 </td>
 </tr>

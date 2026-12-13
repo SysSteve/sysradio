@@ -5,7 +5,9 @@ account, no analytics, no tracking and no advertising.
 
 Your favorites, history and settings are stored only on your device, in SysRadio's app data
 folder, and on Android also in Android's own backup if you use it (see below). Uninstalling
-SysRadio and deleting that folder removes them.
+SysRadio and deleting that folder removes them. Station logos that SysRadio has downloaded are
+kept in its cache folder on your device (up to 20 MB) so they show up faster next time; they are
+not part of the Android backup.
 
 ## Android backup
 

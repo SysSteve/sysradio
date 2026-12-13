@@ -27,6 +27,7 @@ describe('tauriNativeMedia', () => {
     await native.getState();
     await native.deviceInfo();
     await native.moveToBack();
+    await native.quit();
     expect(invoke.mock.calls).toEqual([
       ['plugin:sysradio-media|play', { station }],
       ['plugin:sysradio-media|stop'],
@@ -38,6 +39,7 @@ describe('tauriNativeMedia', () => {
       ['plugin:sysradio-media|get_state'],
       ['plugin:sysradio-media|device_info'],
       ['plugin:sysradio-media|move_to_back'],
+      ['plugin:sysradio-media|quit'],
     ]);
   });
 
