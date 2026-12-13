@@ -6,27 +6,28 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-13
+
 ### Changed
 
+- Phones, tablets and TVs: the volume slider and mute button are gone. The device's volume keys
+  or the TV remote set the volume, and SysRadio always plays at full volume there.
 - TV: the play controls sit in the middle of the player, station name and title are centered,
   and the layout uses more of the screen.
+- TV: after five minutes without a key press while a station plays, SysRadio shows a calm, dark
+  screen with station and song title that moves a little every minute. Any key brings the app
+  back without triggering anything.
 - Sleep timer: 15, 30, 60, 90, 120 or 180 minutes.
 - TV: no Christmas mode. Its winter landscape was too heavy for TV sticks; the spectrum shows
   instead.
 
 ### Fixed
 
+- Fire TV and Android TV: the radio no longer stops after about 20 minutes. The device went to
+  sleep and turned off HDMI, and with it the sound; now the display stays on while a station
+  plays and the TV sleeps as usual once you stop.
+- Fire TV can show SysRadio's notification icon.
 - The sleep timer's panel no longer runs off the bottom of short screens such as a TV.
-
-## [1.1.1] - 2026-12-12
-
-### Changed
-
-- Phones, tablets and TVs: the volume slider and mute button are gone. The device's volume keys
-  or the TV remote set the volume, and SysRadio always plays at full volume there.
-
-### Added
-
 - The README explains where to find SysRadio on Fire TV and how to put it on the home screen.
 
 ## [1.1.0] - 2026-12-11
@@ -247,8 +248,8 @@ All notable changes to SysRadio. The format follows
 First version: search, favorites, history, now playing, tray, media keys, autostart, English
 and German.
 
-[Unreleased]: https://github.com/SysSteve/sysradio/compare/v1.1.1...HEAD
-[1.1.1]: https://github.com/SysSteve/sysradio/releases/tag/v1.1.1
+[Unreleased]: https://github.com/SysSteve/sysradio/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/SysSteve/sysradio/releases/tag/v1.1.2
 [1.1.0]: https://github.com/SysSteve/sysradio/releases/tag/v1.1.0
 [1.0.0]: https://github.com/SysSteve/sysradio/releases/tag/v1.0.0
 [0.3.7]: https://github.com/SysSteve/sysradio/releases/tag/v0.3.7
