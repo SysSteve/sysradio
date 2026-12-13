@@ -6,6 +6,18 @@ All notable changes to SysRadio. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- TV: the play controls sit in the middle of the player, station name and title are centered,
+  and the layout uses more of the screen.
+- Sleep timer: 15, 30, 60, 90, 120 or 180 minutes.
+- TV: no Christmas mode. Its winter landscape was too heavy for TV sticks; the spectrum shows
+  instead.
+
+### Fixed
+
+- The sleep timer's panel no longer runs off the bottom of short screens such as a TV.
+
 ## [1.1.1] - 2026-12-12
 
 ### Changed
