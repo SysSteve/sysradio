@@ -27,6 +27,7 @@ export const fr: Messages = {
   'player.miniOn': 'Lecteur flottant',
   'player.pinOn': 'Toujours au premier plan',
   'player.nowPlaying': (title) => `En cours de lecture : ${title}`,
+  'ambient.label': 'Écran de veille',
 
   'sleep.label': 'Minuterie de mise en veille',
   'sleep.off': 'Désactivée',

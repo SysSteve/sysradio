@@ -23,7 +23,7 @@
   import WinterScene from './WinterScene.svelte';
   import { WINTER_STRIP } from '../lib/winter-scenes';
 
-  let { app }: { app: AppState } = $props();
+  let { app, paused = false }: { app: AppState; paused?: boolean } = $props();
 
   const t = $derived(app.t);
   const player = $derived(app.player);
@@ -93,7 +93,7 @@
     <div class="festive-layer"><Festive /></div>
   {:else if app.settings.visualizer && caps.spectrum}
     <div class="viz-layer">
-      <Visualizer {levels} active={player.status === 'playing'} />
+      <Visualizer {levels} active={player.status === 'playing'} {paused} />
     </div>
   {/if}
 

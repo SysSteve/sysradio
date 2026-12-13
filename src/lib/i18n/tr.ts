@@ -24,6 +24,7 @@ export const tr: Messages = {
   'player.miniOn': 'Mini oynatıcı',
   'player.pinOn': 'Her zaman üstte',
   'player.nowPlaying': (title) => `Şu an çalan: ${title}`,
+  'ambient.label': 'Dinlenme ekranı',
 
   'sleep.label': 'Uyku zamanlayıcısı',
   'sleep.off': 'Kapalı',

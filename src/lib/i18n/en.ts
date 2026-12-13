@@ -24,6 +24,7 @@ export const en: Messages = {
   'player.miniOn': 'Floating player',
   'player.pinOn': 'Always on top',
   'player.nowPlaying': (title) => `Now playing: ${title}`,
+  'ambient.label': 'Ambient screen',
 
   'sleep.label': 'Sleep timer',
   'sleep.off': 'Off',

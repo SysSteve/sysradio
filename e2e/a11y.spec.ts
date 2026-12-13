@@ -161,6 +161,24 @@ const VIEWS: {
     },
   },
   {
+    name: 'tv: ambient screen',
+    favorites: ['s1', 's2'],
+    path: '/?simulate=tv',
+    viewport: { width: 960, height: 540 },
+    narrow: false,
+    prepare: async (page) => {
+      await page.clock.install();
+      await page
+        .getByRole('button', { name: /abspielen$/ })
+        .first()
+        .click();
+      await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+      await page.clock.fastForward('05:01');
+      await expect(page.getByTestId('ambient')).toBeVisible();
+      await page.waitForTimeout(1200); // past the fade-in, so the contrast is the final one
+    },
+  },
+  {
     name: 'wayland: shortcut editor without the system-wide column',
     path: '/?simulate=wayland',
     prepare: async (page) => {

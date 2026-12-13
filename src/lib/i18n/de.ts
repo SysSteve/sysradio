@@ -22,6 +22,7 @@ export const de = {
   'player.miniOn': 'Floating Player',
   'player.pinOn': 'Immer im Vordergrund',
   'player.nowPlaying': (title: string) => `Jetzt läuft: ${title}`,
+  'ambient.label': 'Ruhebildschirm',
 
   'sleep.label': 'Schlaf-Timer',
   'sleep.off': 'Aus',

@@ -24,6 +24,7 @@ export const es: Messages = {
   'player.miniOn': 'Reproductor flotante',
   'player.pinOn': 'Siempre visible',
   'player.nowPlaying': (title) => `Ahora suena: ${title}`,
+  'ambient.label': 'Pantalla de reposo',
 
   'sleep.label': 'Temporizador de apagado',
   'sleep.off': 'Desactivado',

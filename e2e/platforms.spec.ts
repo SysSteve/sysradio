@@ -305,12 +305,135 @@ test.describe('tv', () => {
     );
   });
 
+  test.describe('ambient screen', () => {
+    /** Starts the station with the remote's OK key; the clock is under the test's control. */
+    async function playOnTv(page: Page, scheme: 'light' | 'dark' = 'dark') {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.clock.install();
+      await open(page, ['s1', 's2'], { lastStationId: 's2' }, '/?simulate=tv');
+      await expect(page.locator(':focus')).toHaveAttribute('aria-label', 'Abspielen');
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+    }
+
+    const ambient = (page: Page) => page.getByTestId('ambient');
+
+    for (const scheme of ['light', 'dark'] as const)
+      test(`tv: after 5 minutes of rest the ambient screen shows station and title (${scheme})`, async ({
+        page,
+      }) => {
+        await playOnTv(page, scheme);
+        const name = (await page.locator('.player h1').textContent())!.trim();
+        await page.clock.fastForward('04:50');
+        await expect(ambient(page)).toHaveCount(0);
+        await page.clock.fastForward('00:20');
+        await expect(ambient(page)).toBeVisible();
+        // A region with a name, the station and the song; no controls, dark in both themes.
+        await expect(ambient(page)).toHaveAccessibleName('Ruhebildschirm');
+        await expect(ambient(page).getByText(name, { exact: true })).toBeVisible();
+        await expect(ambient(page).getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+        await expect(ambient(page).getByRole('button')).toHaveCount(0);
+        expect(await ambient(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+          'rgb(5, 5, 7)',
+        );
+        await page.waitForTimeout(1200); // past the fade-in
+        await shot(page, 'tv-ambient', scheme);
+      });
+
+    test('tv: the block hops to a new place every minute and stays inside the screen', async ({
+      page,
+    }) => {
+      await playOnTv(page);
+      await page.clock.fastForward('05:01');
+      const block = page.locator('[data-testid="ambient"] .block');
+      await expect(block).toBeVisible();
+      const seen = new Set<string>();
+      for (let i = 0; i < 6; i++) {
+        const box = (await block.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(960);
+        expect(box.y + box.height).toBeLessThanOrEqual(540);
+        seen.add(`${Math.round(box.x)}/${Math.round(box.y)}`);
+        await page.clock.runFor(61_000);
+      }
+      expect(seen.size).toBeGreaterThan(3);
+    });
+
+    test('tv: a key wakes the app and does nothing else; the focus returns', async ({ page }) => {
+      await playOnTv(page);
+      for (const key of ['Enter', 'Escape', 'ArrowRight']) {
+        await page.clock.fastForward('05:01');
+        await expect(ambient(page)).toBeVisible();
+        await page.keyboard.press(key);
+        await expect(ambient(page)).toHaveCount(0);
+        // Still playing (OK did not stop it), and the focus is back on the button it was on.
+        await expect(page.locator(':focus')).toHaveAttribute('aria-label', 'Stopp');
+        await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+      }
+      // The next key works as usual again: OK stops.
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Abspielen', exact: true })).toBeVisible();
+    });
+
+    test('tv: no ambient screen without playback, and none after stopping', async ({ page }) => {
+      await page.clock.install();
+      await open(page, ['s1', 's2'], { lastStationId: 's2' }, '/?simulate=tv');
+      await expect(page.locator(':focus')).toHaveAttribute('aria-label', 'Abspielen');
+      await page.clock.fastForward('10:00');
+      await expect(ambient(page)).toHaveCount(0);
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Stopp' })).toBeVisible();
+      await page.clock.fastForward('04:00');
+      await page.keyboard.press('Enter'); // stops, the rest period starts anew
+      await expect(page.getByRole('button', { name: 'Abspielen', exact: true })).toBeVisible();
+      await page.clock.fastForward('10:00');
+      await expect(ambient(page)).toHaveCount(0);
+    });
+
+    test('tv: while the ambient screen shows, the spectrum is not drawn', async ({ page }) => {
+      await playOnTv(page);
+      await page.clock.fastForward('05:01');
+      await expect(ambient(page)).toBeVisible();
+      await page.evaluate(() => {
+        const w = window as unknown as { frames: number };
+        w.frames = 0;
+        const original = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (cb) => {
+          w.frames++;
+          return original(cb);
+        };
+      });
+      await page.clock.runFor(2000);
+      expect(await page.evaluate(() => (window as unknown as { frames: number }).frames)).toBe(0);
+    });
+  });
+
   test('tv: nothing selected, the focus starts on the first station', async ({ page }) => {
     await open(page, ['s1', 's2'], {}, '/?simulate=tv');
     await expect(page.locator(':focus')).toHaveAttribute('aria-label', /abspielen$/);
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Stopp' })).toBeVisible();
   });
+});
+
+test.describe('ambient screen outside the TV', () => {
+  test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+
+  for (const path of ['/?simulate=phone', '/']) {
+    test(`never shows on ${path === '/' ? 'desktop' : 'a phone'}`, async ({ page }) => {
+      await page.clock.install();
+      await open(page, ['s1'], {}, path);
+      await page
+        .getByRole('button', { name: /abspielen$/ })
+        .first()
+        .click();
+      await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+      await page.clock.fastForward('30:00');
+      await expect(page.getByTestId('ambient')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^Stopp/ }).first()).toBeVisible();
+    });
+  }
 });
 
 test('outdated WebView: a hint with a way on, the app opens anyway', async ({ browser }) => {
