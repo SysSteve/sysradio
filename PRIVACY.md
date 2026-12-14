@@ -7,11 +7,13 @@ SysRadio saves your favorite stations, liked songs, station and song history and
 in the app data folder on your device. Android can also back up this data (see below).
 Uninstalling SysRadio and deleting that folder removes it. Station logos that SysRadio has
 downloaded are kept in its cache folder on your device (up to 20 MB) so they show up faster
-next time; they are not part of the Android backup.
+next time. After 30 days a saved logo is no longer used and is downloaded again; the oldest logos
+are deleted when the cache is full. The cache is not part of the Android backup.
 
-Song history saves the last 100 titles reported by stations, along with the station name
-and time. You can turn off new entries in Settings. Clearing song history leaves your
-liked songs and station history intact.
+Song history saves the last 100 titles reported by stations, along with the station's name,
+its directory ID and logo address, and the time. SysRadio uses the ID only to play that
+station again from the list. You can turn off new entries in Settings. Clearing song history leaves
+your liked songs and station history intact.
 
 ## Android backup
 
@@ -49,6 +51,14 @@ Apart from the Android backup described above, the Linux, Android and iPhone ver
 other connections than these.
 
 The privacy policies of these services apply to them, not this document.
+
+## Amazon Appstore version
+
+If you install SysRadio from the Amazon Appstore, Amazon adds its own code to the app. When
+SysRadio starts, that code talks to the Appstore app on your device and sends usage data to
+Amazon; Amazon's privacy notice applies to it, not this document. The Appstore version does
+not check GitHub for updates: updates come through the Appstore. All other connections are
+the ones listed above.
 
 ## Logs
 

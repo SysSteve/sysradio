@@ -20,6 +20,10 @@ struct SleepArgs: Decodable {
   let untilMs: Int64?
 }
 
+struct OnArgs: Decodable {
+  let on: Bool
+}
+
 struct ConfigureArgs: Decodable {
   let base: String
   let token: String
@@ -79,6 +83,20 @@ class MediaPlugin: Plugin {
   }
 
   @objc public func setSpectrum(_ invoke: Invoke) {
+    invoke.resolve()
+  }
+
+  /// The stage is open and plays: the display must not dim or lock.
+  @objc public func setKeepAwake(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(OnArgs.self)
+    DispatchQueue.main.async {
+      UIApplication.shared.isIdleTimerDisabled = args.on
+      invoke.resolve()
+    }
+  }
+
+  /// Android only (hides the system bars); on iOS the status bar stays, so this does nothing.
+  @objc public func setImmersive(_ invoke: Invoke) {
     invoke.resolve()
   }
 

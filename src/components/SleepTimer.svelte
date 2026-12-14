@@ -4,14 +4,19 @@
   import { portal } from '../lib/portal';
   import { tooltip } from '../lib/tooltip';
 
-  /** Moon button with a small panel of radio buttons: off, 15 … 180 minutes. */
-  let { app }: { app: AppState } = $props();
+  /**
+   * Moon pill with a small panel of radio buttons: off, 15 … 180 minutes. Meant for the pills of
+   * the sleeve (class `pills` around it, see app.css); `labelled` writes its name next to the moon.
+   */
+  let { app, labelled = false }: { app: AppState; labelled?: boolean } = $props();
   const t = $derived(app.t);
   const OPTIONS = [15, 30, 60, 90, 120, 180];
+  /** Widest the panel gets (min-width 170 plus padding), for keeping it inside the window. */
+  const PANEL_WIDTH = 190;
 
   let open = $state(false);
   /** Fixed position next to the button: the player clips everything that sticks out. */
-  let place = $state({ top: 0, right: 0 });
+  let place = $state({ top: 0, left: 0 });
   /** The button's vertical extent: the panel opens below it, or above when there is no room. */
   let anchor = { top: 0, bottom: 0 };
   let root: HTMLDivElement | undefined = $state();
@@ -70,7 +75,7 @@
 <div class="sleep" bind:this={root}>
   <button
     bind:this={button}
-    class="hero-btn"
+    class="pill"
     class:active={left !== null}
     aria-label={label}
     aria-expanded={open}
@@ -82,14 +87,20 @@
         anchor = { top: rect.top, bottom: rect.bottom };
         place = {
           top: Math.round(rect.bottom + 6),
-          right: Math.max(8, Math.round(window.innerWidth - rect.right)),
+          // Under the pill, kept inside the window (the pill may sit anywhere in the row).
+          left: Math.max(8, Math.min(Math.round(rect.left), window.innerWidth - 8 - PANEL_WIDTH)),
         };
       }
       open = !open;
     }}
   >
     <Moon size={18} aria-hidden="true" />
-    {#if left !== null}<span class="badge" aria-hidden="true">{left}</span>{/if}
+    {#if left !== null}
+      <span class="pill-text timer-text" aria-hidden="true">{t('sleep.short', left)}</span>
+      <span class="badge" aria-hidden="true">{left}</span>
+    {:else if labelled}
+      <span class="pill-text" aria-hidden="true">{t('sleep.shortLabel')}</span>
+    {/if}
   </button>
   {#if open}
     <fieldset
@@ -99,7 +110,7 @@
       class="panel"
       data-back-closes
       style:top="{place.top}px"
-      style:right="{place.right}px"
+      style:left="{place.left}px"
     >
       <legend>{t('sleep.label')}</legend>
       <label class="option">
@@ -124,59 +135,6 @@
 <style>
   .sleep {
     position: relative;
-  }
-
-  .hero-btn {
-    position: relative;
-    display: inline-grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-md);
-    background: none;
-    color: var(--on-hero);
-    opacity: 0.88;
-  }
-
-  .hero-btn.active,
-  .hero-btn[aria-expanded='true'] {
-    background: rgb(255 255 255 / 0.16);
-    opacity: 1;
-  }
-
-  /* Touch screens keep :hover after a tap; only real pointers get the hover look. */
-  @media (hover: none) {
-    .hero-btn:active {
-      background: rgb(255 255 255 / 0.16);
-      opacity: 1;
-    }
-  }
-
-  @media (hover: hover) {
-    .hero-btn:hover {
-      background: rgb(255 255 255 / 0.16);
-      opacity: 1;
-    }
-  }
-
-  .hero-btn:focus-visible {
-    outline-color: var(--on-hero);
-  }
-
-  .badge {
-    position: absolute;
-    right: -2px;
-    bottom: -2px;
-    min-width: 18px;
-    padding: 0 4px;
-    border-radius: var(--radius-pill);
-    background: var(--on-hero);
-    color: var(--hero-2);
-    font-size: 0.625rem;
-    font-weight: 800;
-    line-height: 16px;
   }
 
   .panel {
@@ -214,11 +172,6 @@
     padding: 0 var(--space-2);
     border-radius: var(--radius-sm);
     cursor: pointer;
-  }
-
-  :global(:root:is([data-form='phone'], [data-form='tv'])) .hero-btn {
-    width: var(--size-touch);
-    height: var(--size-touch);
   }
 
   :global(:root:is([data-form='phone'], [data-form='tv'])) .option {

@@ -8,6 +8,8 @@ const COMMANDS: &[&str] = &[
     "set_sleep_timer",
     "set_eq",
     "set_spectrum",
+    "set_keep_awake",
+    "set_immersive",
     "get_state",
     "device_info",
     "move_to_back",

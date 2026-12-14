@@ -58,6 +58,39 @@ describe('pickNext (geometry)', () => {
   });
 });
 
+describe('pickNext (cover shelf grid)', () => {
+  // Tabs on top, a shelf of three columns and two rows below (tiles 100 wide, 12 apart).
+  const tab = box(24, 20, 120, 44);
+  const tile = (col: number, row: number) => box(24 + col * 112, 100 + row * 160, 100, 140);
+  const tiles = {
+    a1: tile(0, 0),
+    b1: tile(1, 0),
+    c1: tile(2, 0),
+    a2: tile(0, 1),
+    b2: tile(1, 1),
+    c2: tile(2, 1),
+  };
+  const all = { tab, ...tiles };
+  const items = Object.entries(all).map(([item, b]) => ({ item, box: b }));
+  const go = (from: keyof typeof all, dir: Direction) =>
+    pickNext(
+      all[from],
+      dir,
+      items.filter((c) => c.item !== from),
+    );
+
+  it('grid moves in two dimensions and up from the first row reaches the tabs', () => {
+    expect(go('a1', 'right')).toBe('b1');
+    expect(go('b1', 'down')).toBe('b2');
+    expect(go('c2', 'left')).toBe('b2');
+    expect(go('b2', 'up')).toBe('b1');
+    expect(go('a1', 'up')).toBe('tab');
+    expect(go('b1', 'up')).toBe('tab');
+    expect(go('c1', 'up')).toBe('tab');
+    expect(go('a2', 'down')).toBeNull();
+  });
+});
+
 describe('ownsKey (exceptions)', () => {
   beforeEach(() => {
     document.body.innerHTML = '';

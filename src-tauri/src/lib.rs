@@ -4,6 +4,8 @@
 //! window ("mini") that remote-controls the main one; the main window stays hidden but alive
 //! in mini mode) and window handling; `shell/mobile.rs` is the mobile counterpart.
 
+#[cfg(desktop)]
+mod awake;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(desktop)]
@@ -193,6 +195,7 @@ pub fn run() {
                 PageLoadEvent::Finished => "loaded",
             };
             log::info!("{} {event}: {}", webview.label(), payload.url());
+            shell::on_page_load(webview, matches!(payload.event(), PageLoadEvent::Started));
         })
         .on_window_event(shell::on_window_event)
         .invoke_handler(tauri::generate_handler![
@@ -212,7 +215,8 @@ pub fn run() {
             shell::set_mini_mode,
             shell::hide_window,
             shell::show_current_window,
-            shell::update_tray
+            shell::update_tray,
+            shell::set_keep_awake
         ])
         .build(tauri::generate_context!())
         .expect("error while building SysRadio")

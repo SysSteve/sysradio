@@ -13,7 +13,7 @@
   aria-hidden="true"
   focusable="false"
 >
-  <rect x="18" y="35" width="4" height="7" rx="1" fill="var(--hero-control)" />
+  <rect x="18" y="35" width="4" height="7" rx="1" fill="var(--sleeve-line)" />
   <g
     fill="var(--festive-tree)"
     stroke="var(--festive-tree)"
@@ -36,9 +36,9 @@
   <circle cx="13" cy="33" r="1.5" fill="var(--viz-1)" />
   <circle cx="26" cy="23" r="1.3" fill="var(--viz-2)" />
   <rect x="1" y="38" width="11" height="9" rx="2" fill="var(--festive-gift)" />
-  <rect x="5.8" y="38" width="1.4" height="9" fill="var(--on-hero)" opacity="0.8" />
+  <rect x="5.8" y="38" width="1.4" height="9" fill="var(--on-sleeve)" opacity="0.8" />
   <rect x="26" y="41" width="12" height="6" rx="2" fill="var(--viz-2)" />
-  <rect x="31.3" y="41" width="1.4" height="6" fill="var(--on-hero)" opacity="0.8" />
+  <rect x="31.3" y="41" width="1.4" height="6" fill="var(--on-sleeve)" opacity="0.8" />
 </svg>
 
 <style>

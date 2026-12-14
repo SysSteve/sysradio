@@ -89,6 +89,44 @@ const VIEWS: {
     },
   },
   {
+    name: 'phone: song history',
+    favorites: ['s1'],
+    path: '/?simulate=phone',
+    viewport: { width: 412, height: 915 },
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Beispielwelle Pop abspielen' }).click();
+      await page.getByRole('tab', { name: 'Verlauf' }).click();
+      await page.getByRole('button', { name: 'Songverlauf', exact: true }).click();
+      await expect(page.getByRole('list', { name: 'Songverlauf' })).toBeVisible();
+    },
+  },
+  {
+    name: 'tv: song history, a row focused',
+    favorites: ['s1'],
+    path: '/?simulate=tv',
+    viewport: { width: 960, height: 540 },
+    narrow: false,
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Beispielwelle Pop abspielen' }).click();
+      await page.getByRole('tab', { name: 'Verlauf' }).click();
+      await page.getByRole('button', { name: 'Songverlauf', exact: true }).click();
+      await page.getByRole('button', { name: /^Abspielen: Beispiel-Interpret/ }).focus();
+    },
+  },
+  {
+    name: 'tv: liked songs',
+    favorites: ['s1'],
+    path: '/?simulate=tv',
+    viewport: { width: 960, height: 540 },
+    narrow: false,
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Beispielwelle Pop abspielen' }).click();
+      await page.getByRole('button', { name: /als Lieblingssong markieren/ }).click();
+      await page.getByRole('button', { name: 'Lieblingssongs' }).click();
+      await expect(page.getByRole('list', { name: 'Lieblingssongs' })).toBeVisible();
+    },
+  },
+  {
     name: 'song search dialog',
     favorites: ['s1'],
     prepare: async (page) => {
@@ -144,6 +182,47 @@ const VIEWS: {
     },
   },
   {
+    name: 'wide window: sleeve card and list, playing, sleep timer running',
+    favorites: ['s1', 's2', 's7'],
+    viewport: { width: 1100, height: 700 },
+    narrow: false,
+    prepare: async (page) => {
+      await page
+        .getByRole('button', { name: /abspielen$/ })
+        .first()
+        .click();
+      await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+      await page.getByRole('button', { name: 'Schlaf-Timer' }).click();
+      await page.getByRole('radio', { name: '30 Minuten' }).click();
+      await expect(page.getByRole('button', { name: /^Schlaf-Timer: stoppt in/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'wide window: sleeve card without a station (neutral)',
+    viewport: { width: 1100, height: 700 },
+    narrow: false,
+    prepare: async () => {},
+  },
+  {
+    name: 'narrow window: sleeve on top, long title, sleep timer running',
+    favorites: ['s1', 's2'],
+    viewport: { width: 412, height: 800 },
+    prepare: async (page) => {
+      await page.evaluate(() =>
+        localStorage.setItem(
+          'sysradio:fake-title',
+          JSON.stringify('Ein sehr langer Titel '.repeat(9)),
+        ),
+      );
+      await page.getByRole('button', { name: 'Testfunk Rock abspielen' }).click();
+      await expect(
+        page.getByRole('region', { name: 'Player' }).getByText(/^Ein sehr/),
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Schlaf-Timer' }).click();
+      await page.getByRole('radio', { name: '15 Minuten' }).click();
+    },
+  },
+  {
     name: 'phone: settings',
     path: '/?simulate=phone',
     viewport: { width: 412, height: 915 },
@@ -163,6 +242,31 @@ const VIEWS: {
         .first()
         .click();
       await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+    },
+  },
+  {
+    name: 'tv: cover shelf, a tile focused',
+    favorites: ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'],
+    path: '/?simulate=tv',
+    viewport: { width: 960, height: 540 },
+    narrow: false,
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Testfunk Rock abspielen' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+      await page.getByRole('button', { name: 'Alpenradio Musterberg abspielen' }).focus();
+    },
+  },
+  {
+    name: 'tv: cover shelf, action mode',
+    favorites: ['s1', 's2', 's3'],
+    path: '/?simulate=tv',
+    viewport: { width: 960, height: 540 },
+    narrow: false,
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Testfunk Rock abspielen' }).focus();
+      await page.keyboard.press('ContextMenu');
+      await expect(page.getByRole('toolbar', { name: 'Aktionen für Testfunk Rock' })).toBeVisible();
     },
   },
   {
@@ -207,7 +311,7 @@ const VIEWS: {
     },
   },
   {
-    name: 'tv: ambient screen',
+    name: 'tv: stage',
     favorites: ['s1', 's2'],
     path: '/?simulate=tv',
     viewport: { width: 960, height: 540 },
@@ -220,8 +324,37 @@ const VIEWS: {
         .click();
       await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
       await page.clock.fastForward('05:01');
-      await expect(page.getByTestId('ambient')).toBeVisible();
+      await expect(page.getByRole('dialog', { name: 'Bühne' })).toBeVisible();
       await page.waitForTimeout(1200); // past the fade-in, so the contrast is the final one
+    },
+  },
+  {
+    name: 'stage, playing (desktop)',
+    favorites: ['s1'],
+    viewport: { width: 1100, height: 700 },
+    narrow: false,
+    prepare: async (page) => {
+      await page
+        .getByRole('button', { name: /abspielen$/ })
+        .first()
+        .click();
+      await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+      await page.getByRole('button', { name: 'Bühne öffnen' }).click();
+      await expect(page.getByRole('dialog', { name: 'Bühne' })).toBeVisible();
+      await page.waitForTimeout(1200);
+    },
+  },
+  {
+    name: 'stage, stopped (phone)',
+    favorites: ['s1'],
+    path: '/?simulate=phone',
+    viewport: { width: 320, height: 640 },
+    narrow: false,
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Bühne öffnen' }).click();
+      await expect(page.getByRole('dialog', { name: 'Bühne' })).toBeVisible();
+      await expect(page.getByText('Gestoppt')).toBeVisible();
+      await page.waitForTimeout(1200);
     },
   },
   {
@@ -239,7 +372,7 @@ const VIEWS: {
     narrow: false,
     prepare: async (page) => {
       await page.getByRole('tab', { name: 'Einstellungen' }).click();
-      await expect(page.getByText(/Updates kommen über den Amazon Appstore/)).toBeVisible();
+      await expect(page.getByText(/Updates kommen über den App-Store/)).toBeVisible();
     },
   },
   {

@@ -71,6 +71,11 @@ pub(crate) struct Spectrum {
     pub enabled: bool,
 }
 
+#[derive(Serialize)]
+pub(crate) struct On {
+    pub on: bool,
+}
+
 /// Rust → native: where the local stream proxy listens and the token it expects.
 #[derive(Serialize)]
 pub(crate) struct Configure<'a> {

@@ -80,7 +80,8 @@
         },
         {
           id: 'visualizer',
-          label: t('settings.visualizer'),
+          // Only the desktop has a floating player; elsewhere the spectrum lives on the stage alone.
+          label: t(caps.miniWindow ? 'settings.visualizer' : 'settings.visualizerStage'),
           available: caps.spectrum,
           checked: app.settings.visualizer,
           set: (v: boolean) => (app.settings.visualizer = v),

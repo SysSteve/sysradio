@@ -36,6 +36,14 @@ export interface NativeMedia {
   /** Android only (a no-op on iOS): finish the task and end the process. Stop playback first. */
   quit(): Promise<void>;
   /**
+   * Phone and tablet, while the stage is open and plays: keep the display on (Android: the
+   * window flag, iOS: idle timer). Android TV holds the screen while playing on its own; the
+   * two reasons are kept apart, so `false` never clears the TV's.
+   */
+  setKeepAwake(on: boolean): Promise<void>;
+  /** Android only (a no-op on iOS): hide or show the system bars; a swipe shows them briefly. */
+  setImmersive(on: boolean): Promise<void>;
+  /**
    * Android only (never fires on iOS): the hardware back button, in every activity of the
    * process. Without a listener the system goes on (MainActivity: to the background).
    */

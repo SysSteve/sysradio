@@ -4,13 +4,39 @@ All notable changes to SysRadio. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-14
 
 ### Added
 
-- Song history shows the last 100 titles with the station and time. Use the heart in the
-  player or history to save a song to Favorites. You can turn off song history in Settings.
-- Search for a song on Spotify, Apple Music or YouTube from either list.
+- **Stage:** a full-screen view with a large studio clock, the song title and a mirrored wave
+  that moves with the music. Open it with **Stage** in the player on any device; any key,
+  click or Back closes it. On TV it opens by itself after five minutes without a key press
+  while a station plays, and replaces the dark idle screen. While the stage fills the screen
+  and a station plays, the display stays on (Windows, macOS, Android, iPhone; not on Linux).
+- **Song history and liked songs** (thanks to [@mrt-l](https://github.com/mrt-l), #9): the
+  last 100 titles reported by your stations, grouped by day with the station and time. Play a
+  song's station again from its row, keep songs in **Liked songs** with the heart and search
+  for a title on Spotify, Apple Music or YouTube (not on TV). You can turn off song history in
+  Settings.
+
+### Changed
+
+- **New look:** the player takes on the color of the station's logo and shows a large cover,
+  the song title and labeled buttons.
+  - Desktop: the player is a column on the left, your lists are on the right. The window now
+    opens at 1100 × 700.
+  - Phones: a compact player on top, the lists below.
+  - TV: a wide band with cover, title, "playing since" and labeled buttons; your favorites
+    sit below as a shelf of covers that you move through with the remote. To move or remove
+    a station, press the menu button (☰) or hold OK on its cover.
+- The spectrum now lives on the stage and in the floating player instead of the main player.
+- Station logos that were saved more than 30 days ago are downloaded again, so a station's
+  new logo shows up. A logo that several lists need at the same time is downloaded only once.
+
+### Fixed
+
+- A station logo that fails to load shows the radio icon right away instead of a broken
+  image.
 
 ## [1.2.0] - 2026-12-13
 

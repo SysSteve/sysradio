@@ -159,7 +159,7 @@ test.describe('tv', () => {
       expect(await ring(page)).toBeGreaterThanOrEqual(3);
       await page.waitForTimeout(600);
       await expect(page.locator('.tooltip')).toHaveCount(0);
-      // A remote cannot drag: no handles, the arrow buttons move favourites.
+      // A remote cannot drag: no handles; the shelf has its own action mode.
       await expect(page.getByRole('button', { name: /verschieben/ })).toHaveCount(0);
       await shot(page, 'tv-start', scheme);
 
@@ -174,10 +174,10 @@ test.describe('tv', () => {
       await page.keyboard.press('MediaTrackNext');
       await expect(page.locator('.player .name')).toHaveText(station!);
 
-      // Right past the transport buttons into the list (at the height of the controls lies the
-      // button below the favourites), up to a station, OK plays that one.
-      await pressUntil(page, 'ArrowRight', /^Sender per Adresse hinzufügen$/, 6);
-      await pressUntil(page, 'ArrowUp', /^Electro Sample FM.*abspielen$/, 3);
+      // Down from the pills through the tabs and the switch into the shelf, right to a tile; OK
+      // plays that one.
+      await pressUntil(page, 'ArrowDown', /abspielen$/, 6);
+      await pressUntil(page, 'ArrowRight', /^Electro Sample FM.*abspielen$/, 6);
       expect(await ring(page)).toBeGreaterThanOrEqual(3);
       await shot(page, 'tv-focus-list', scheme);
       await page.keyboard.press('Enter');
@@ -270,42 +270,40 @@ test.describe('tv', () => {
     await expect(page.getByRole('button', { name: 'Stopp' })).toBeVisible();
   });
 
-  test('tv: transport group centred on the card, sleep timer at the right edge', async ({
-    page,
-  }) => {
+  test('tv: every pill is named and sits inside the card', async ({ page }) => {
     await open(page, ['s1', 's2'], { lastStationId: 's2' }, '/?simulate=tv');
     await expect(page.getByRole('button', { name: 'Abspielen', exact: true })).toBeVisible();
     const card = (await page.locator('.player').boundingBox())!;
-    const play = (await page
-      .getByRole('button', { name: 'Abspielen', exact: true })
-      .boundingBox())!;
-    const prev = (await page.getByRole('button', { name: 'Vorheriger Favorit' }).boundingBox())!;
-    const next = (await page.getByRole('button', { name: 'Nächster Favorit' }).boundingBox())!;
-    expect(Math.abs(play.x + play.width / 2 - (card.x + card.width / 2))).toBeLessThanOrEqual(2);
-    const moon = (await page.getByRole('button', { name: /^Schlaf-Timer/ }).boundingBox())!;
-    expect(moon.x).toBeGreaterThan(next.x + next.width);
-    expect(card.x + card.width - (moon.x + moon.width)).toBeLessThanOrEqual(24);
-    // Previous and next sit symmetrically around play.
-    expect(
-      Math.abs(play.x - (prev.x + prev.width) - (next.x - (play.x + play.width))),
-    ).toBeLessThanOrEqual(2);
+    const pills = page.locator('.player .pill');
+    expect(await pills.count()).toBe(6);
+    for (const pill of await pills.all()) {
+      const box = (await pill.boundingBox())!;
+      const name = await pill.getAttribute('aria-label');
+      expect(box.x, name!).toBeGreaterThanOrEqual(card.x);
+      expect(box.x + box.width, name!).toBeLessThanOrEqual(card.x + card.width);
+      expect(box.y + box.height, name!).toBeLessThanOrEqual(card.y + card.height);
+      expect(box.y, name!).toBeGreaterThanOrEqual(card.y);
+      expect(Math.round(box.height), name!).toBeGreaterThanOrEqual(44);
+    }
+    // The remote reads the names: the texts are shown next to the icons.
+    for (const text of ['Abspielen', 'Zurück', 'Weiter', 'Favorit', 'Timer', 'Bühne'])
+      await expect(page.locator('.player .pill-text', { hasText: text }).first()).toBeVisible();
   });
 
-  test('tv: no holiday animation even in season, the spectrum shows', async ({ page }) => {
+  test('tv: no holiday animation even in season', async ({ page }) => {
     await page.clock.install({ time: new Date(2026, 11, 20, 12, 0) });
     await open(page, ['s1'], { festive: 'auto' }, '/?simulate=tv');
     await expect(page.locator('.player').getByRole('heading')).toBeVisible();
     await expect(page.getByTestId('festive')).toHaveCount(0);
     await expect(page.getByTestId('winter-scene')).toHaveCount(0);
     await expect(page.getByTestId('festive-tree')).toHaveCount(0);
-    await expect(page.getByTestId('spectrum')).toBeVisible();
     // The saved setting is untouched.
     expect(await page.evaluate(() => localStorage.getItem('sysradio:settings'))).toContain(
       '"festive":"auto"',
     );
   });
 
-  test.describe('ambient screen', () => {
+  test.describe('stage', () => {
     /** Starts the station with the remote's OK key; the clock is under the test's control. */
     async function playOnTv(page: Page, scheme: 'light' | 'dark' = 'dark') {
       await page.emulateMedia({ colorScheme: scheme });
@@ -316,57 +314,76 @@ test.describe('tv', () => {
       await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
     }
 
-    const ambient = (page: Page) => page.getByTestId('ambient');
+    const stage = (page: Page) => page.getByTestId('stage');
 
     for (const scheme of ['light', 'dark'] as const)
-      test(`tv: after 5 minutes of rest the ambient screen shows station and title (${scheme})`, async ({
+      test(`tv: stage appears after the idle time and shows cover, title, station and clock (${scheme})`, async ({
         page,
       }) => {
         await playOnTv(page, scheme);
         const name = (await page.locator('.player h1').textContent())!.trim();
         await page.clock.fastForward('04:50');
-        await expect(ambient(page)).toHaveCount(0);
+        await expect(stage(page)).toHaveCount(0);
         await page.clock.fastForward('00:20');
-        await expect(ambient(page)).toBeVisible();
-        // A region with a name, the station and the song; no controls, dark in both themes.
-        await expect(ambient(page)).toHaveAccessibleName('Ruhebildschirm');
-        await expect(ambient(page).getByText(name, { exact: true })).toBeVisible();
-        await expect(ambient(page).getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
-        await expect(ambient(page).getByRole('button')).toHaveCount(0);
-        expect(await ambient(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-          'rgb(5, 5, 7)',
+        await expect(stage(page)).toBeVisible();
+        // A dialog with a name; station, song, clock and wave; near-black in both themes.
+        await expect(stage(page)).toHaveAccessibleName('Bühne');
+        await expect(stage(page).getByText(name, { exact: true })).toBeVisible();
+        await expect(stage(page).getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
+        await expect(stage(page).getByText('Live')).toBeVisible();
+        await expect(stage(page).getByTestId('stage-clock').locator('time')).toHaveText(
+          /^\d\d:\d\d$/,
         );
+        await expect(stage(page).getByTestId('stage-wave')).toBeVisible();
+        // The only button is the hidden way out for screen readers.
+        await expect(stage(page).getByRole('button')).toHaveCount(1);
+        await expect(stage(page).getByRole('button')).toHaveAccessibleName('Bühne schließen');
+        const bg = await stage(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+        const [r, g, b] = bg.match(/\d+/g)!.map(Number);
+        expect(Math.max(r!, g!, b!)).toBeLessThan(40);
         await page.waitForTimeout(1200); // past the fade-in
-        await shot(page, 'tv-ambient', scheme);
+        await shot(page, 'tv-stage', scheme);
       });
 
-    test('tv: the block hops to a new place every minute and stays inside the screen', async ({
+    test('tv: the blocks hop to a new place every minute and stay inside the screen', async ({
       page,
     }) => {
+      // Reduced motion: the wave stands still, so the fake clock does not drive thousands of
+      // canvas frames while it runs through six minutes.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await playOnTv(page);
       await page.clock.fastForward('05:01');
-      const block = page.locator('[data-testid="ambient"] .block');
+      const block = page.locator('[data-testid="stage"] .block');
+      const clock = page.locator('[data-testid="stage"] .clock-pos');
       await expect(block).toBeVisible();
       const seen = new Set<string>();
       for (let i = 0; i < 6; i++) {
+        for (const el of [block, clock]) {
+          const box = (await el.boundingBox())!;
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.y).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(960);
+          expect(box.y + box.height).toBeLessThanOrEqual(540);
+        }
         const box = (await block.boundingBox())!;
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.y).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(960);
-        expect(box.y + box.height).toBeLessThanOrEqual(540);
+        // Nothing may overlap: block and clock stay in their own slots.
+        const c = (await clock.boundingBox())!;
+        expect(box.x + box.width <= c.x + 1 || c.x + c.width <= box.x + 1).toBe(true);
         seen.add(`${Math.round(box.x)}/${Math.round(box.y)}`);
         await page.clock.runFor(61_000);
       }
       expect(seen.size).toBeGreaterThan(3);
     });
 
-    test('tv: a key wakes the app and does nothing else; the focus returns', async ({ page }) => {
+    test('tv: a key closes the stage and does nothing else; the focus returns', async ({
+      page,
+    }) => {
       await playOnTv(page);
       for (const key of ['Enter', 'Escape', 'ArrowRight']) {
         await page.clock.fastForward('05:01');
-        await expect(ambient(page)).toBeVisible();
+        await expect(stage(page)).toBeVisible();
         await page.keyboard.press(key);
-        await expect(ambient(page)).toHaveCount(0);
+        await expect(stage(page)).toHaveCount(0);
         // Still playing (OK did not stop it), and the focus is back on the button it was on.
         await expect(page.locator(':focus')).toHaveAttribute('aria-label', 'Stopp');
         await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
@@ -376,36 +393,38 @@ test.describe('tv', () => {
       await expect(page.getByRole('button', { name: 'Abspielen', exact: true })).toBeVisible();
     });
 
-    test('tv: no ambient screen without playback, and none after stopping', async ({ page }) => {
+    test('tv: the focus returns to the element that had it, not to the page', async ({ page }) => {
+      await playOnTv(page);
+      await page.getByRole('tab', { name: 'Einstellungen' }).focus();
+      await page.clock.fastForward('05:01');
+      await expect(stage(page)).toBeVisible();
+      await page.keyboard.press('ArrowDown');
+      await expect(stage(page)).toHaveCount(0);
+      await expect(page.getByRole('tab', { name: 'Einstellungen' })).toBeFocused();
+    });
+
+    test('tv: no stage without playback, and none after stopping', async ({ page }) => {
       await page.clock.install();
       await open(page, ['s1', 's2'], { lastStationId: 's2' }, '/?simulate=tv');
       await expect(page.locator(':focus')).toHaveAttribute('aria-label', 'Abspielen');
       await page.clock.fastForward('10:00');
-      await expect(ambient(page)).toHaveCount(0);
+      await expect(stage(page)).toHaveCount(0);
       await page.keyboard.press('Enter');
       await expect(page.getByRole('button', { name: 'Stopp' })).toBeVisible();
       await page.clock.fastForward('04:00');
       await page.keyboard.press('Enter'); // stops, the rest period starts anew
       await expect(page.getByRole('button', { name: 'Abspielen', exact: true })).toBeVisible();
       await page.clock.fastForward('10:00');
-      await expect(ambient(page)).toHaveCount(0);
+      await expect(stage(page)).toHaveCount(0);
     });
 
-    test('tv: while the ambient screen shows, the spectrum is not drawn', async ({ page }) => {
+    test('tv: the wave is drawn on a canvas, not as page elements', async ({ page }) => {
       await playOnTv(page);
       await page.clock.fastForward('05:01');
-      await expect(ambient(page)).toBeVisible();
-      await page.evaluate(() => {
-        const w = window as unknown as { frames: number };
-        w.frames = 0;
-        const original = window.requestAnimationFrame.bind(window);
-        window.requestAnimationFrame = (cb) => {
-          w.frames++;
-          return original(cb);
-        };
-      });
-      await page.clock.runFor(2000);
-      expect(await page.evaluate(() => (window as unknown as { frames: number }).frames)).toBe(0);
+      await expect(stage(page)).toBeVisible();
+      await expect(stage(page).locator('canvas')).toHaveCount(1);
+      // The clock is the only place with many small elements: 60 dots.
+      expect(await stage(page).locator('circle').count()).toBe(60);
     });
   });
 
@@ -417,11 +436,11 @@ test.describe('tv', () => {
   });
 });
 
-test.describe('ambient screen outside the TV', () => {
+test.describe('stage outside the TV', () => {
   test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
 
   for (const path of ['/?simulate=phone', '/']) {
-    test(`never shows on ${path === '/' ? 'desktop' : 'a phone'}`, async ({ page }) => {
+    test(`never shows by itself on ${path === '/' ? 'desktop' : 'a phone'}`, async ({ page }) => {
       await page.clock.install();
       await open(page, ['s1'], {}, path);
       await page
@@ -430,7 +449,7 @@ test.describe('ambient screen outside the TV', () => {
         .click();
       await expect(page.getByText('Beispiel-Interpret – Beispieltitel')).toBeVisible();
       await page.clock.fastForward('30:00');
-      await expect(page.getByTestId('ambient')).toHaveCount(0);
+      await expect(page.getByTestId('stage')).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^Stopp/ }).first()).toBeVisible();
     });
   }
@@ -480,7 +499,7 @@ for (const scheme of ['light', 'dark'] as const) {
     // Even with a newer version on offer, nothing asks for it.
     await page.evaluate(() => localStorage.setItem('sysradio:fake-update', '9.9.9'));
     await page.getByRole('tab', { name: 'Einstellungen' }).click();
-    await expect(page.getByText(/Updates kommen über den Amazon Appstore/)).toBeVisible();
+    await expect(page.getByText(/Updates kommen über den App-Store/)).toBeVisible();
     await expect(page.getByRole('switch', { name: /Automatisch nach Updates suchen/ })).toHaveCount(
       0,
     );

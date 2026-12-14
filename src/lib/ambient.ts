@@ -1,14 +1,14 @@
 /**
- * TV ambient screen: after a while without input while a station plays, a calm dark "now
- * playing" view takes over. The system screensaver cannot (the display is held awake while
- * playing), and a static, bright UI would burn in and light the room. The content block hops to
- * a new random spot once a minute so no pixel stays lit.
+ * Timing of the stage: on a TV, after a while without input while a station plays, the stage
+ * takes over by itself (the system screensaver cannot: the display is held awake while playing,
+ * and a static, bright UI would burn in and light the room); everywhere, the stage pill opens it
+ * at once. Its content hops to a new random spot once a minute so no pixel stays lit.
  *
  * This module holds only the logic: when it shows, where the content sits, and whether a key
  * is swallowed. Timers and the random source are injected, so tests run without waiting.
  */
 
-/** No input for this long while playing: the ambient view shows. */
+/** No input for this long while playing: the stage shows (TV). */
 export const AMBIENT_IDLE_MS = 5 * 60_000;
 /** The content block moves to a new position this often. */
 export const AMBIENT_HOP_MS = 60_000;
@@ -31,7 +31,7 @@ export interface AmbientView {
 }
 
 export interface AmbientOptions {
-  /** TV form only; everywhere else the controller never shows anything. */
+  /** TV form only: shows the view by itself after the idle time. `open()` works everywhere. */
   enabled: boolean;
   /** Called whenever the view changes. */
   onChange: (view: AmbientView) => void;
@@ -82,12 +82,30 @@ export class AmbientController {
     return this.#view;
   }
 
-  /** The station plays (also buffering, reconnecting); false when stopped or failed. */
+  /**
+   * The station plays (also buffering, reconnecting); false when stopped or failed. A visible
+   * view stays (the stage then shows the clock and "stopped"); only the idle timer ends.
+   */
   setPlaying(playing: boolean) {
     if (playing === this.#playing) return;
     this.#playing = playing;
-    if (playing && this.#o.enabled) this.#armIdle();
-    else this.#hide();
+    if (playing && this.#o.enabled && !this.#view.visible) this.#armIdle();
+    else if (!playing) this.#cancelIdle();
+  }
+
+  /** Shows the view right now (the stage pill), playing or not. */
+  open() {
+    if (this.#view.visible) return;
+    this.#cancelIdle();
+    this.#emit({ visible: true, position: randomPosition(this.#o.random), fading: false });
+    this.#armHop();
+  }
+
+  /** Hides the view without the dismissal guard (closed from outside: fullscreen left, mini). */
+  close() {
+    if (!this.#view.visible) return;
+    this.#hide();
+    if (this.#playing) this.#armIdle();
   }
 
   /**
@@ -114,8 +132,14 @@ export class AmbientController {
     this.#cancelTimers();
   }
 
-  #armIdle() {
+  #cancelIdle() {
     if (this.#idleTimer !== undefined) this.#o.clearTimer(this.#idleTimer);
+    this.#idleTimer = undefined;
+  }
+
+  #armIdle() {
+    if (!this.#o.enabled) return;
+    this.#cancelIdle();
     this.#idleTimer = this.#o.setTimer(() => this.#show(), this.#o.idleMs);
   }
 

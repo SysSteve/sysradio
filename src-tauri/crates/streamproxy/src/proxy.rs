@@ -14,6 +14,7 @@ use crate::hls::{is_playlist, rewrite_playlist, ProxyUrl};
 use crate::icy::{stream_title, IcyDemuxer};
 use crate::logo_store::LogoStore;
 use bytes::Bytes;
+use futures_util::future::{BoxFuture, FutureExt, Shared as SharedFuture};
 use futures_util::StreamExt;
 use http_body_util::{combinators::BoxBody, BodyExt, Full, StreamBody};
 use hyper::body::Frame;
@@ -80,13 +81,51 @@ struct Shared {
     /// Own client for logos: no revocation checks (see `tls::logo_client_builder`).
     logo_http: reqwest::Client,
     sink: TitleSink,
-    logos: Mutex<LogoCache>,
+    logos: Arc<Mutex<LogoCache>>,
+    /// Logos being fetched right now, so that parallel requests for one logo share one fetch.
+    logo_fetches: Arc<Mutex<HashMap<String, LogoEntry>>>,
     /// Limits parallel logo downloads: a page of results asks for dozens at once, and each
     /// new HTTPS host costs a certificate check.
-    logo_downloads: Semaphore,
+    logo_downloads: Arc<Semaphore>,
     /// Logos kept on disk between sessions (best effort).
     store: Arc<LogoStore>,
 }
+
+type LogoFetch = SharedFuture<BoxFuture<'static, Option<(String, Bytes)>>>;
+
+/// A logo fetch in flight: the shared result, how many requests wait for it and a handle to
+/// stop it when the last of them is gone.
+struct LogoEntry {
+    id: u64,
+    fetch: LogoFetch,
+    waiters: usize,
+    abort: tokio::task::AbortHandle,
+}
+
+/// One request waiting for a logo fetch. When the last waiter goes away before the fetch is
+/// done (client disconnected, or the task died), the fetch is aborted, which closes its
+/// upstream connection and frees its download permit, and its map entry is removed.
+struct LogoWaiter {
+    fetches: Arc<Mutex<HashMap<String, LogoEntry>>>,
+    key: String,
+    id: u64,
+}
+
+impl Drop for LogoWaiter {
+    fn drop(&mut self) {
+        let mut fetches = self.fetches.lock().unwrap_or_else(|e| e.into_inner());
+        // The id tells this fetch from a later one for the same logo.
+        if let Some(entry) = fetches.get_mut(&self.key).filter(|e| e.id == self.id) {
+            entry.waiters -= 1;
+            if entry.waiters == 0 {
+                entry.abort.abort();
+                fetches.remove(&self.key);
+            }
+        }
+    }
+}
+
+static LOGO_FETCH_IDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 #[derive(Default)]
 struct LogoCache {
@@ -150,7 +189,8 @@ async fn spawn_listener(
         logo_http,
         sink,
         logos: Default::default(),
-        logo_downloads: Semaphore::new(MAX_LOGO_DOWNLOADS),
+        logo_fetches: Default::default(),
+        logo_downloads: Arc::new(Semaphore::new(MAX_LOGO_DOWNLOADS)),
         store,
     });
     let task = tokio::spawn(async move {
@@ -322,11 +362,14 @@ async fn handle(
 ) -> Result<Response<Body>, Infallible> {
     let cors = app_origin(&req);
     let mut res = route(&shared, req).await;
+    let headers = res.headers_mut();
     if let Some(origin) = cors {
-        let headers = res.headers_mut();
         headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, origin);
-        headers.insert(VARY, HeaderValue::from_static("Origin"));
     }
+    // On every response, also without an Origin: a plain `<img>` sends none, and a browser
+    // would otherwise serve that cached answer (no CORS headers) to a later CORS-mode load of
+    // the same URL, which then fails.
+    headers.insert(VARY, HeaderValue::from_static("Origin"));
     Ok(res)
 }
 
@@ -563,13 +606,8 @@ async fn logo(shared: &Shared, target: url::Url) -> Response<Body> {
                 shared.logos.lock().unwrap().put(key, value.clone());
                 value
             }
-            None => match fetch_logo_limited(shared, target).await {
-                Some(value) => {
-                    shared.logos.lock().unwrap().put(key.clone(), value.clone());
-                    let (store, saved) = (shared.store.clone(), value.clone());
-                    tokio::spawn(async move { store.put(&key, saved).await });
-                    value
-                }
+            None => match fetch_logo_once(shared, key, target).await {
+                Some(value) => value,
                 None => return plain(StatusCode::NOT_FOUND, "no logo"),
             },
         },
@@ -588,15 +626,67 @@ async fn logo(shared: &Shared, target: url::Url) -> Response<Body> {
     res
 }
 
-async fn fetch_logo_limited(shared: &Shared, target: url::Url) -> Option<(String, Bytes)> {
-    let _permit = shared.logo_downloads.acquire().await.ok()?;
+/// Parallel requests for one logo wait for the same fetch. The fetch cleans up after itself
+/// (also when it fails, so that a later request tries again) and fills both caches. When every
+/// request waiting for it is gone, it is aborted (see [`LogoWaiter`]).
+/// It must be called inside the runtime (the fetch is spawned).
+async fn fetch_logo_once(
+    shared: &Shared,
+    key: String,
+    target: url::Url,
+) -> Option<(String, Bytes)> {
+    let (fetch, _waiter) = {
+        let mut fetches = shared.logo_fetches.lock().unwrap();
+        let entry = fetches.entry(key.clone()).or_insert_with(|| {
+            let id = LOGO_FETCH_IDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let (http, downloads) = (shared.logo_http.clone(), shared.logo_downloads.clone());
+            let (logos, store) = (shared.logos.clone(), shared.store.clone());
+            let map = shared.logo_fetches.clone();
+            let task_key = key.clone();
+            // A task of its own, so that waiters coming and going do not cancel it; it takes
+            // its permit itself, so aborting it releases the permit.
+            let handle = tokio::spawn(async move {
+                let value = fetch_logo_limited(&http, &downloads, target).await;
+                if let Some(value) = &value {
+                    logos.lock().unwrap().put(task_key.clone(), value.clone());
+                    let (store, key, saved) = (store, task_key.clone(), value.clone());
+                    tokio::spawn(async move { store.put(&key, saved).await });
+                }
+                let mut map = map.lock().unwrap_or_else(|e| e.into_inner());
+                if map.get(&task_key).is_some_and(|e| e.id == id) {
+                    map.remove(&task_key);
+                }
+                value
+            });
+            let abort = handle.abort_handle();
+            LogoEntry {
+                id,
+                fetch: async move { handle.await.ok().flatten() }.boxed().shared(),
+                waiters: 0,
+                abort,
+            }
+        });
+        entry.waiters += 1;
+        let waiter = LogoWaiter {
+            fetches: shared.logo_fetches.clone(),
+            key,
+            id: entry.id,
+        };
+        (entry.fetch.clone(), waiter)
+    };
+    fetch.await
+}
+
+async fn fetch_logo_limited(
+    http: &reqwest::Client,
+    downloads: &Semaphore,
+    target: url::Url,
+) -> Option<(String, Bytes)> {
+    let _permit = downloads.acquire().await.ok()?;
     // One deadline for headers and body: a host that trickles bytes must not keep a permit.
-    tokio::time::timeout(
-        Duration::from_secs(15),
-        fetch_logo(&shared.logo_http, target),
-    )
-    .await
-    .ok()?
+    tokio::time::timeout(Duration::from_secs(15), fetch_logo(http, target))
+        .await
+        .ok()?
 }
 
 async fn fetch_logo(http: &reqwest::Client, target: url::Url) -> Option<(String, Bytes)> {
@@ -765,6 +855,260 @@ mod tests {
         }
         let max = max.load(Ordering::SeqCst);
         assert!((2..=MAX_LOGO_DOWNLOADS).contains(&max), "max {max}");
+    }
+
+    #[tokio::test]
+    async fn parallel_requests_for_one_logo_fetch_it_once() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let fetches = Arc::new(AtomicUsize::new(0));
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let counter = fetches.clone();
+        tokio::spawn(async move {
+            loop {
+                let (mut sock, _) = listener.accept().await.unwrap();
+                let counter = counter.clone();
+                tokio::spawn(async move {
+                    counter.fetch_add(1, Ordering::SeqCst);
+                    let mut buf = [0u8; 2048];
+                    let _ = sock.read(&mut buf).await;
+                    tokio::time::sleep(Duration::from_millis(300)).await;
+                    let _ = sock
+                        .write_all(
+                            b"HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 4\r\nConnection: close\r\n\r\n\x89PNG",
+                        )
+                        .await;
+                });
+            }
+        });
+        let (sink, _) = collecting_sink();
+        let info = start("test", sink).await.unwrap();
+        let url = proxied(
+            &info,
+            "/logo",
+            &format!("http://{addr}/one.png"),
+            &info.token,
+        );
+        let requests: Vec<_> = (0..5)
+            .map(|_| {
+                let url = url.clone();
+                tokio::spawn(async move {
+                    let res = reqwest::get(url).await.unwrap();
+                    (res.status(), res.bytes().await.unwrap())
+                })
+            })
+            .collect();
+        for r in requests {
+            let (status, body) = r.await.unwrap();
+            assert_eq!(status, 200);
+            assert_eq!(&body[..], b"\x89PNG");
+        }
+        assert_eq!(fetches.load(Ordering::SeqCst), 1);
+    }
+
+    /// Answers `/slow*` after a pause and everything else at once; the first request for
+    /// `/flaky` gets a 500. Returns the address.
+    async fn logo_server() -> std::net::SocketAddr {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let flaky = Arc::new(AtomicUsize::new(0));
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            loop {
+                let (mut sock, _) = listener.accept().await.unwrap();
+                let flaky = flaky.clone();
+                tokio::spawn(async move {
+                    let mut buf = [0u8; 2048];
+                    let n = sock.read(&mut buf).await.unwrap_or(0);
+                    let request = String::from_utf8_lossy(&buf[..n]).into_owned();
+                    if request.contains("GET /slow") {
+                        tokio::time::sleep(Duration::from_millis(600)).await;
+                    }
+                    let head: &[u8] = if request.contains("GET /flaky")
+                        && flaky.fetch_add(1, Ordering::SeqCst) == 0
+                    {
+                        b"HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                    } else {
+                        b"HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 4\r\nConnection: close\r\n\r\n\x89PNG"
+                    };
+                    let _ = sock.write_all(head).await;
+                });
+            }
+        });
+        addr
+    }
+
+    #[tokio::test]
+    async fn abandoned_logo_requests_do_not_block_later_ones() {
+        let addr = logo_server().await;
+        let (sink, _) = collecting_sink();
+        let info = start("test", sink).await.unwrap();
+        // More abandoned fetches than permits; each client gives up at once.
+        for i in 0..MAX_LOGO_DOWNLOADS + 1 {
+            let url = proxied(
+                &info,
+                "/logo",
+                &format!("http://{addr}/slow{i}.png"),
+                &info.token,
+            );
+            let _ = tokio::time::timeout(Duration::from_millis(50), reqwest::get(url)).await;
+        }
+        let url = proxied(
+            &info,
+            "/logo",
+            &format!("http://{addr}/fast.png"),
+            &info.token,
+        );
+        let res = tokio::time::timeout(Duration::from_secs(5), reqwest::get(url))
+            .await
+            .expect("a new logo request must not hang")
+            .unwrap();
+        assert_eq!(res.status(), 200);
+    }
+
+    #[tokio::test]
+    async fn a_failed_logo_fetch_can_be_retried() {
+        let addr = logo_server().await;
+        let (sink, _) = collecting_sink();
+        let info = start("test", sink).await.unwrap();
+        let url = proxied(
+            &info,
+            "/logo",
+            &format!("http://{addr}/flaky.png"),
+            &info.token,
+        );
+        assert_eq!(reqwest::get(&url).await.unwrap().status(), 404);
+        let res = reqwest::get(&url).await.unwrap();
+        assert_eq!(res.status(), 200);
+        assert_eq!(&res.bytes().await.unwrap()[..], b"\x89PNG");
+    }
+
+    /// Upstream that never answers `/hang*`: counts the requests it got and the connections
+    /// the proxy has closed since (seen as end of stream). Everything else is answered at once.
+    async fn hanging_server() -> (
+        std::net::SocketAddr,
+        Arc<std::sync::atomic::AtomicUsize>,
+        Arc<std::sync::atomic::AtomicUsize>,
+    ) {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let (received, closed) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (r, c) = (received.clone(), closed.clone());
+        tokio::spawn(async move {
+            loop {
+                let (mut sock, _) = listener.accept().await.unwrap();
+                let (r, c) = (r.clone(), c.clone());
+                tokio::spawn(async move {
+                    let mut buf = [0u8; 2048];
+                    let n = sock.read(&mut buf).await.unwrap_or(0);
+                    if String::from_utf8_lossy(&buf[..n]).contains("GET /hang") {
+                        r.fetch_add(1, Ordering::SeqCst);
+                        // Returns at end of stream or error, i.e. when the proxy hangs up.
+                        while sock.read(&mut buf).await.is_ok_and(|n| n > 0) {}
+                        c.fetch_add(1, Ordering::SeqCst);
+                    } else {
+                        let _ = sock
+                            .write_all(
+                                b"HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 4\r\nConnection: close\r\n\r\n\x89PNG",
+                            )
+                            .await;
+                    }
+                });
+            }
+        });
+        (addr, received, closed)
+    }
+
+    async fn wait_for(counter: &std::sync::atomic::AtomicUsize, at_least: usize) {
+        for _ in 0..100 {
+            if counter.load(std::sync::atomic::Ordering::SeqCst) >= at_least {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("counter stayed below {at_least}");
+    }
+
+    #[tokio::test]
+    async fn dropping_every_waiter_aborts_the_upstream_fetch() {
+        let (addr, received, closed) = hanging_server().await;
+        let (sink, _) = collecting_sink();
+        let info = start("test", sink).await.unwrap();
+        // More hanging fetches than permits (the extra ones wait for a permit), all abandoned
+        // after the first batch reached the upstream.
+        let clients: Vec<_> = (0..MAX_LOGO_DOWNLOADS + 2)
+            .map(|i| {
+                let url = proxied(
+                    &info,
+                    "/logo",
+                    &format!("http://{addr}/hang{i}.png"),
+                    &info.token,
+                );
+                tokio::spawn(async move { reqwest::get(url).await })
+            })
+            .collect();
+        wait_for(&received, MAX_LOGO_DOWNLOADS).await;
+        for c in &clients {
+            c.abort();
+        }
+        // Without the abort the connections would stay open for up to 10 s.
+        wait_for(&closed, MAX_LOGO_DOWNLOADS).await;
+        // The permits are free again.
+        let url = proxied(
+            &info,
+            "/logo",
+            &format!("http://{addr}/fast.png"),
+            &info.token,
+        );
+        let res = tokio::time::timeout(Duration::from_secs(2), reqwest::get(url))
+            .await
+            .expect("permits must be released by the abort")
+            .unwrap();
+        assert_eq!(res.status(), 200);
+        // The aborted fetches never started the waiting ones.
+        assert_eq!(
+            received.load(std::sync::atomic::Ordering::SeqCst),
+            MAX_LOGO_DOWNLOADS
+        );
+    }
+
+    #[tokio::test]
+    async fn one_waiter_leaving_does_not_stop_the_fetch_of_the_other() {
+        let addr = logo_server().await;
+        let (sink, _) = collecting_sink();
+        let info = start("test", sink).await.unwrap();
+        let url = proxied(
+            &info,
+            "/logo",
+            &format!("http://{addr}/slow-shared.png"),
+            &info.token,
+        );
+        let leaving = tokio::spawn(reqwest::get(url.clone()));
+        let staying = tokio::spawn(reqwest::get(url));
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        leaving.abort();
+        let res = staying.await.unwrap().unwrap();
+        assert_eq!(res.status(), 200);
+        assert_eq!(&res.bytes().await.unwrap()[..], b"\x89PNG");
+    }
+
+    #[tokio::test]
+    async fn every_response_says_vary_origin_even_without_an_origin() {
+        let png = fake_station("HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 4\r\nConnection: close\r\n\r\n", b"\x89PNG".to_vec()).await;
+        let (sink, _) = collecting_sink();
+        let info = start("test", sink).await.unwrap();
+        let logo = reqwest::get(proxied(&info, "/logo", &png, &info.token))
+            .await
+            .unwrap();
+        assert_eq!(logo.status(), 200);
+        assert_eq!(logo.headers()[VARY], "Origin");
+        assert!(logo.headers().get(ACCESS_CONTROL_ALLOW_ORIGIN).is_none());
+        let refused = reqwest::get(proxied(&info, "/logo", &png, "wrong"))
+            .await
+            .unwrap();
+        assert_ne!(refused.status(), 200);
+        assert_eq!(refused.headers()[VARY], "Origin");
     }
 
     #[test]

@@ -391,6 +391,30 @@
           "markdownDescription": "Denies the set_eq command without any pre-configured scope."
         },
         {
+          "description": "Enables the set_immersive command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-immersive",
+          "markdownDescription": "Enables the set_immersive command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_immersive command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-immersive",
+          "markdownDescription": "Denies the set_immersive command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_keep_awake command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-keep-awake",
+          "markdownDescription": "Enables the set_keep_awake command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_keep_awake command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-keep-awake",
+          "markdownDescription": "Denies the set_keep_awake command without any pre-configured scope."
+        },
+        {
           "description": "Enables the set_queue command without any pre-configured scope.",
           "type": "string",
           "const": "allow-set-queue",
@@ -451,10 +475,10 @@
           "markdownDescription": "Denies the stop command without any pre-configured scope."
         },
         {
-          "description": "Everything the SysRadio web view needs from the native media player (not `configure` and `title`, which only the Rust shell calls).\n#### This default permission set includes:\n\n- `allow-play`\n- `allow-stop`\n- `allow-set-volume`\n- `allow-set-queue`\n- `allow-set-sleep-timer`\n- `allow-set-eq`\n- `allow-set-spectrum`\n- `allow-get-state`\n- `allow-device-info`\n- `allow-move-to-back`\n- `allow-quit`\n- `allow-register-listener`\n- `allow-remove-listener`",
+          "description": "Everything the SysRadio web view needs from the native media player (not `configure` and `title`, which only the Rust shell calls).\n#### This default permission set includes:\n\n- `allow-play`\n- `allow-stop`\n- `allow-set-volume`\n- `allow-set-queue`\n- `allow-set-sleep-timer`\n- `allow-set-eq`\n- `allow-set-spectrum`\n- `allow-set-keep-awake`\n- `allow-set-immersive`\n- `allow-get-state`\n- `allow-device-info`\n- `allow-move-to-back`\n- `allow-quit`\n- `allow-register-listener`\n- `allow-remove-listener`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Everything the SysRadio web view needs from the native media player (not `configure` and `title`, which only the Rust shell calls).\n#### This default permission set includes:\n\n- `allow-play`\n- `allow-stop`\n- `allow-set-volume`\n- `allow-set-queue`\n- `allow-set-sleep-timer`\n- `allow-set-eq`\n- `allow-set-spectrum`\n- `allow-get-state`\n- `allow-device-info`\n- `allow-move-to-back`\n- `allow-quit`\n- `allow-register-listener`\n- `allow-remove-listener`"
+          "markdownDescription": "Everything the SysRadio web view needs from the native media player (not `configure` and `title`, which only the Rust shell calls).\n#### This default permission set includes:\n\n- `allow-play`\n- `allow-stop`\n- `allow-set-volume`\n- `allow-set-queue`\n- `allow-set-sleep-timer`\n- `allow-set-eq`\n- `allow-set-spectrum`\n- `allow-set-keep-awake`\n- `allow-set-immersive`\n- `allow-get-state`\n- `allow-device-info`\n- `allow-move-to-back`\n- `allow-quit`\n- `allow-register-listener`\n- `allow-remove-listener`"
         }
       ]
     }

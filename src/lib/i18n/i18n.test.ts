@@ -29,6 +29,14 @@ describe('i18n', () => {
     expect(systemCountry('en')).toBe('');
   });
 
+  it('the short like text on the pill is part of the full name (label in name)', () => {
+    for (const [locale, messages] of Object.entries(languages)) {
+      const short = String(messages['songs.likeShort']).toLowerCase();
+      const full = (messages['songs.like'] as (title: string) => string)('Titel').toLowerCase();
+      expect(full, locale).toContain(short);
+    }
+  });
+
   it('French uses no-break spaces before : ; ! ? and inside « »', () => {
     for (const [key, value] of Object.entries(languages.fr)) {
       const text =

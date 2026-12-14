@@ -59,13 +59,16 @@ class MainActivity : TauriActivity() {
   }
 
   /**
-   * Edge-to-edge. The player sits under the status bar and is dark in both themes, so the status
-   * bar always gets light icons. The navigation bar lies over the station list, which follows the
-   * system theme: dark icons in light mode, light icons in dark mode.
+   * Edge-to-edge. The sleeve (player surface) sits under the status bar and the station list
+   * under the navigation bar; both follow the system theme, so both bars get dark icons in light
+   * mode and light icons in dark mode.
    */
   private fun applySystemBars() {
     enableEdgeToEdge(
-      statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+      statusBarStyle = SystemBarStyle.auto(
+        android.graphics.Color.TRANSPARENT,
+        android.graphics.Color.TRANSPARENT,
+      ),
       navigationBarStyle = SystemBarStyle.auto(
         ContextCompat.getColor(this, R.color.nav_scrim_light),
         ContextCompat.getColor(this, R.color.nav_scrim_dark),

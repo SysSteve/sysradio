@@ -17,6 +17,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
@@ -79,6 +81,11 @@ class SpectrumArgs {
 }
 
 @InvokeArg
+class OnArgs {
+    var on: Boolean = false
+}
+
+@InvokeArg
 class ConfigureArgs {
     lateinit var base: String
     lateinit var token: String
@@ -105,6 +112,10 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
     private var insets: IntArray? = null
     private var spectrumWanted = false
     private var foreground = true
+    /** The resumed activity: its window carries the keep-screen-on flag and the immersive mode. */
+    private var current: Activity = activity
+    private var immersive = false
+    private val wake = ScreenWake { on -> keepScreenOn(on) }
     private val spectrumPending = AtomicInteger()
     /** Activities that carry the back callback already (each gets it once). */
     private val backHandled = Collections.newSetFromMap(WeakHashMap<Activity, Boolean>())
@@ -143,8 +154,12 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
      */
     override fun onResume(activity: AppCompatActivity) {
         foreground = true
+        current = activity
         SpectrumHub.listener = sendSpectrum
         applySpectrum()
+        // A new activity starts without the window flag and the hidden bars.
+        wake.refresh()
+        applyImmersive()
         main.post {
             refreshInsets(activity)
             handleBack(activity)
@@ -199,6 +214,9 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     override fun onDestroy(activity: AppCompatActivity) {
+        // The page dies with its activity and starts over with the stage closed.
+        immersive = false
+        wake.appWants(false)
         spectrumWanted = false
         applySpectrum()
         SpectrumHub.listener = null
@@ -257,6 +275,21 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
     fun setSpectrum(invoke: Invoke) {
         spectrumWanted = invoke.parseArgs(SpectrumArgs::class.java).enabled
         applySpectrum()
+        invoke.resolve()
+    }
+
+    /** The stage is open and plays: the display stays on (phone and tablet; TV has its own reason). */
+    @Command
+    fun setKeepAwake(invoke: Invoke) {
+        wake.appWants(invoke.parseArgs(OnArgs::class.java).on)
+        invoke.resolve()
+    }
+
+    /** The stage hides the system bars; a swipe from the edge shows them briefly. */
+    @Command
+    fun setImmersive(invoke: Invoke) {
+        immersive = invoke.parseArgs(OnArgs::class.java).on
+        applyImmersive()
         invoke.resolve()
     }
 
@@ -400,7 +433,7 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
     private fun emit(extras: Bundle) {
         val json = extras.getString(Cmd.JSON) ?: return
         val state = JSObject(json)
-        if (isTv()) keepScreenOn(state.optString("status") .let(RadioState::holdsScreen))
+        if (isTv()) wake.tvPlaying(state.optString("status").let(RadioState::holdsScreen))
         trigger("state", state)
     }
 
@@ -408,11 +441,26 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
 
     private fun isTv(): Boolean = isTelevision(activity)
 
-    /** TV only: keeps the display on while the app is in front; the service holds a lock for the rest. */
+    /** Sets or clears the keep-screen-on flag; [wake] decides, because the TV and the stage both want it. */
     private fun keepScreenOn(on: Boolean) {
-        activity.runOnUiThread {
+        val target = current
+        target.runOnUiThread {
             val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-            if (on) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
+            if (on) target.window.addFlags(flag) else target.window.clearFlags(flag)
+        }
+    }
+
+    private fun applyImmersive() {
+        val target = current.takeUnless { it.isFinishing || it.isDestroyed } ?: return
+        target.runOnUiThread {
+            val controller = WindowCompat.getInsetsController(target.window, target.window.decorView)
+            if (immersive) {
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
         }
     }
 

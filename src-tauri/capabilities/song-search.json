@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "song-search",
+  "description": "Main window only: user-initiated song searches at the music services.",
+  "windows": ["main"],
+  "permissions": [
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://open.spotify.com/search/*" },
+        { "url": "https://music.apple.com/search[?]term=*" },
+        { "url": "https://www.youtube.com/results[?]search_query=*" }
+      ]
+    }
+  ]
+}

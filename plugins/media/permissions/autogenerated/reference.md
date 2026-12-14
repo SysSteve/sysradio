@@ -11,6 +11,8 @@ Everything the SysRadio web view needs from the native media player (not `config
 - `allow-set-sleep-timer`
 - `allow-set-eq`
 - `allow-set-spectrum`
+- `allow-set-keep-awake`
+- `allow-set-immersive`
 - `allow-get-state`
 - `allow-device-info`
 - `allow-move-to-back`
@@ -231,6 +233,58 @@ Enables the set_eq command without any pre-configured scope.
 <td>
 
 Denies the set_eq command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`sysradio-media:allow-set-immersive`
+
+</td>
+<td>
+
+Enables the set_immersive command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`sysradio-media:deny-set-immersive`
+
+</td>
+<td>
+
+Denies the set_immersive command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`sysradio-media:allow-set-keep-awake`
+
+</td>
+<td>
+
+Enables the set_keep_awake command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`sysradio-media:deny-set-keep-awake`
+
+</td>
+<td>
+
+Denies the set_keep_awake command without any pre-configured scope.
 
 </td>
 </tr>

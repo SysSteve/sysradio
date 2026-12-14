@@ -88,6 +88,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::set_sleep_timer,
             commands::set_eq,
             commands::set_spectrum,
+            commands::set_keep_awake,
+            commands::set_immersive,
             commands::get_state,
             commands::device_info,
             commands::move_to_back,

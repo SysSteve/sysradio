@@ -2,7 +2,7 @@
 //! autostart, global shortcuts and updates. The mobile counterpart is `mobile.rs`; both offer
 //! the same functions to `lib.rs`.
 
-use crate::{mixer, placement, winstate};
+use crate::{awake, mixer, placement, winstate};
 use serde::Deserialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -39,6 +39,9 @@ struct WindowStore {
     last_write: Option<Instant>,
 }
 
+/// The display request of the stage (see `awake.rs`).
+struct KeepAwake(Mutex<awake::Awake<awake::System>>);
+
 impl DesktopState {
     fn new(started_hidden: bool) -> Self {
         Self {
@@ -68,6 +71,7 @@ pub fn plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry
     let started_hidden = std::env::args().any(|a| a == MINIMIZED_ARG);
     builder
         .manage(DesktopState::new(started_hidden))
+        .manage(KeepAwake(Mutex::new(awake::Awake::new(awake::System))))
         // Must come first: a second start only brings the running window to the front.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_window(app)
@@ -160,6 +164,41 @@ pub fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
 #[tauri::command]
 pub fn audio_started() {
     mixer::brand_audio_sessions();
+}
+
+/// Stage: keeps the display on (`true`) or lets it sleep again.
+#[tauri::command]
+pub fn set_keep_awake(app: AppHandle, on: bool) {
+    apply_keep_awake(&app, on);
+}
+
+/// On the main thread, because Windows ties the setting to the calling thread and commands
+/// run on changing ones.
+fn apply_keep_awake(app: &AppHandle, on: bool) {
+    let handle = app.clone();
+    if let Err(e) = app.run_on_main_thread(move || {
+        if let Some(awake) = handle.try_state::<KeepAwake>() {
+            if let Ok(mut awake) = awake.0.lock() {
+                awake.set(on);
+            }
+        }
+    }) {
+        log::warn!("keep-awake: could not reach the main thread: {e}");
+    }
+}
+
+/// Whether a page load of this window must release the wake lock: the main page mirrors the
+/// native state and starts from "not awake", so after a reload it would never ask to release
+/// a lock the previous page had taken.
+fn releases_keep_awake_on_load(label: &str, started: bool) -> bool {
+    started && label == MAIN
+}
+
+/// A page began (`started`) or finished loading in a web view.
+pub fn on_page_load(webview: &tauri::Webview, started: bool) {
+    if releases_keep_awake_on_load(webview.label(), started) {
+        apply_keep_awake(webview.app_handle(), false);
+    }
 }
 
 #[tauri::command]
@@ -557,4 +596,16 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     }
     builder.build(app)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_starting_main_page_releases_the_wake_lock() {
+        assert!(releases_keep_awake_on_load(MAIN, true));
+        assert!(!releases_keep_awake_on_load(MAIN, false));
+        assert!(!releases_keep_awake_on_load(MINI, true));
+    }
 }

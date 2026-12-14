@@ -5,6 +5,8 @@ import {
   backButton,
   browserPlatform,
   DESKTOP_CAPABILITIES,
+  desktopFullscreen,
+  mobileFullscreen,
   osFamily,
   simulatedCapabilities,
   tauriCapabilities,
@@ -276,5 +278,183 @@ describe('tauriPlatform quit', () => {
     });
     await platform.quit();
     expect(quit).toHaveBeenCalledOnce();
+  });
+});
+
+describe('browser logoUrl', () => {
+  it('browser logoUrl serves bundled sample logos only', () => {
+    const { logoUrl } = browserPlatform('');
+    expect(logoUrl('sample-logos/s1.png')).toBe('/sample-logos/s1.png');
+    expect(logoUrl('https://x/y.png')).toBe('');
+    expect(logoUrl('')).toBe('');
+  });
+});
+
+describe('browser stage functions', () => {
+  it('keeping the screen awake is a no-op', async () => {
+    await expect(browserPlatform('').keepAwake(true)).resolves.toBeUndefined();
+    await expect(browserPlatform('').keepAwake(false)).resolves.toBeUndefined();
+  });
+
+  it('fullscreen follows the Fullscreen API and reports changes', async () => {
+    const platform = browserPlatform('');
+    const seen: boolean[] = [];
+    const off = await platform.onFullscreenChange((on) => seen.push(on));
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+    expect(await platform.isFullscreen()).toBe(false);
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      value: document.documentElement,
+    });
+    document.dispatchEvent(new Event('fullscreenchange'));
+    expect(await platform.isFullscreen()).toBe(true);
+    expect(seen).toEqual([true]);
+    off();
+    document.dispatchEvent(new Event('fullscreenchange'));
+    expect(seen).toEqual([true]);
+  });
+
+  it('asks the page for fullscreen and leaves it again', async () => {
+    const request = vi.fn(async () => {});
+    const exit = vi.fn(async () => {});
+    document.documentElement.requestFullscreen = request;
+    document.exitFullscreen = exit;
+    const platform = browserPlatform('');
+    await platform.setFullscreen(true);
+    expect(request).toHaveBeenCalledTimes(1);
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      value: document.documentElement,
+    });
+    await platform.setFullscreen(false);
+    expect(exit).toHaveBeenCalledTimes(1);
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+    await platform.setFullscreen(false);
+    expect(exit).toHaveBeenCalledTimes(1);
+  });
+
+  it('a refused fullscreen request does not throw', async () => {
+    document.documentElement.requestFullscreen = () => Promise.reject(new Error('no gesture'));
+    await expect(browserPlatform('').setFullscreen(true)).resolves.toBeUndefined();
+  });
+});
+
+describe('mobileFullscreen', () => {
+  function native() {
+    return { setImmersive: vi.fn(async () => {}) };
+  }
+
+  it('is the native immersive mode and remembers it', async () => {
+    const n = native();
+    const fullscreen = mobileFullscreen(n);
+    expect(await fullscreen.isFullscreen()).toBe(false);
+    await fullscreen.setFullscreen(true);
+    expect(n.setImmersive).toHaveBeenLastCalledWith(true);
+    expect(await fullscreen.isFullscreen()).toBe(true);
+    await fullscreen.setFullscreen(false);
+    expect(await fullscreen.isFullscreen()).toBe(false);
+  });
+
+  it('tells the listeners when the mode changes, not when it stays', async () => {
+    const fullscreen = mobileFullscreen(native());
+    const seen: boolean[] = [];
+    const off = await fullscreen.onFullscreenChange((on) => seen.push(on));
+    await fullscreen.setFullscreen(true);
+    await fullscreen.setFullscreen(true);
+    await fullscreen.setFullscreen(false);
+    off();
+    await fullscreen.setFullscreen(true);
+    expect(seen).toEqual([true, false]);
+  });
+
+  it('does nothing without a native player', async () => {
+    const fullscreen = mobileFullscreen(null);
+    await fullscreen.setFullscreen(true);
+    expect(await fullscreen.isFullscreen()).toBe(false);
+  });
+});
+
+describe('desktopFullscreen', () => {
+  /** A window whose fullscreen state the test controls; `resize()` fires its resize handler. */
+  function fakeWindow(initial = false) {
+    let on = initial;
+    let resized: () => void = () => {};
+    const pending: Array<(value: boolean) => void> = [];
+    const win = {
+      setFullscreen: vi.fn(async (value: boolean) => void (on = value)),
+      isFullscreen: vi.fn(async () => on),
+      onResized: vi.fn(async (handler: () => void) => {
+        resized = handler;
+        return () => void (resized = () => {});
+      }),
+    };
+    return {
+      win,
+      /** Changes the state and fires a resize. */
+      resize: (value: boolean) => {
+        on = value;
+        resized();
+      },
+      /** The next `isFullscreen()` answers only when `answer()` is called. */
+      slowNext() {
+        win.isFullscreen.mockImplementationOnce(
+          () => new Promise<boolean>((resolve) => pending.push(resolve)),
+        );
+      },
+      answer: (value: boolean) => pending.shift()?.(value),
+      fire: () => resized(),
+    };
+  }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('reports only real changes, however many resize events come', async () => {
+    const w = fakeWindow();
+    const seen: boolean[] = [];
+    const off = await desktopFullscreen(w.win).onFullscreenChange((value) => seen.push(value));
+    w.fire();
+    await settle();
+    expect(seen).toEqual([]);
+    w.resize(true);
+    await settle();
+    w.resize(true);
+    await settle();
+    w.resize(false);
+    await settle();
+    expect(seen).toEqual([true, false]);
+    off();
+  });
+
+  it('starts from the state at subscription: already fullscreen is no change', async () => {
+    const w = fakeWindow(true);
+    const seen: boolean[] = [];
+    await desktopFullscreen(w.win).onFullscreenChange((value) => seen.push(value));
+    w.fire();
+    await settle();
+    expect(seen).toEqual([]);
+    w.resize(false);
+    await settle();
+    expect(seen).toEqual([false]);
+  });
+
+  it('drops an answer that a newer resize has overtaken', async () => {
+    const w = fakeWindow();
+    const seen: boolean[] = [];
+    await desktopFullscreen(w.win).onFullscreenChange((value) => seen.push(value));
+    // First resize: its answer ("fullscreen") is slow. Second resize: answers "windowed" at once.
+    w.slowNext();
+    w.fire();
+    w.fire();
+    await settle();
+    w.answer(true);
+    await settle();
+    expect(seen).toEqual([]);
+  });
+
+  it('passes setFullscreen and isFullscreen on to the window', async () => {
+    const w = fakeWindow();
+    const fullscreen = desktopFullscreen(w.win);
+    await fullscreen.setFullscreen(true);
+    expect(w.win.setFullscreen).toHaveBeenCalledWith(true);
+    expect(await fullscreen.isFullscreen()).toBe(true);
   });
 });

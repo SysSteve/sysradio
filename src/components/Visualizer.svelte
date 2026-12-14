@@ -14,7 +14,7 @@
     levels: (count: number) => number[] | null;
     active: boolean;
     bars?: number;
-    /** Nothing is seen (the TV's ambient screen covers it): no drawing, no polling for levels. */
+    /** Nothing is seen (covered by another view): no drawing, no polling for levels. */
     paused?: boolean;
   } = $props();
 

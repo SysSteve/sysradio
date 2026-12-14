@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/banner.png" alt="SysRadio: internet radio for your desktop. Beautiful, fast, private. The main window and the floating player, both playing a station with the animated spectrum.">
+  <img src="docs/screenshots/banner.png" alt="SysRadio: internet radio for your desktop. Beautiful, fast, private. The main window in the colors of the station's logo and the floating player with the animated spectrum.">
 </p>
 
 <p align="center">
@@ -27,10 +27,10 @@ On iPhone, you can [build it yourself](#iphone-build-it-yourself).
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/favorites-dark.png" alt="The main window playing a station: live badge, song title and the animated spectrum behind the controls; below, the list of favorites.">
+      <img src="docs/screenshots/favorites-dark.png" alt="The main window playing a station: a large station logo, the song title and labeled buttons on a dark red background taken from the logo; below, the list of favorites.">
       <h3>Your stations, one click away</h3>
-      Live song titles straight from the stream, a spectrum that dances to the music and
-      favorites you simply drag into order.
+      Live song titles straight from the stream, a player in the colors of the station's logo
+      and favorites you simply drag into order.
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/search-dark.png" alt="Search with quick genre buttons and filters for country or region, language, genre and sort order; Latin America is selected.">
@@ -68,6 +68,34 @@ On iPhone, you can [build it yourself](#iphone-build-it-yourself).
       button to a full mini player with volume and spectrum.
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/stage-dark.png" alt="The stage: on a dark background, the station logo, the song title, a round clock of dots showing 21:41 and a wide mirrored wave.">
+      <h3>The stage</h3>
+      One click fills the screen with a large clock, the song title and a wave that moves with
+      the music. While a station plays there, the display stays on.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/song-history-dark.png" alt="Song history: titles grouped under Today, each with the station, the time, a search button and a heart.">
+      <h3>Never lose a song</h3>
+      Song history keeps the last 100 titles your stations played. Play the station again,
+      keep a song with the heart or look it up on Spotify, Apple Music or YouTube.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/tv-dark.png" alt="SysRadio on a TV: a wide band with the station logo, the song title and labeled buttons; below, the favorites as a row of large station covers.">
+      <h3>Made for the TV</h3>
+      On Fire TV and Android TV, a wide player with labeled buttons and your favorites as a
+      shelf of covers, all with the remote.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/phone-dark.png" alt="SysRadio on a phone: the player on top with the station logo, the title and a row of round buttons; below, the list of favorites.">
+      <h3>In your pocket</h3>
+      On Android the music keeps playing with the screen off, with controls on the lock
+      screen and on Bluetooth headphones.
+    </td>
+  </tr>
 </table>
 
 ## Everything at a glance
@@ -77,21 +105,25 @@ On iPhone, you can [build it yourself](#iphone-build-it-yourself).
 - **Your own stations:** add any stream by URL, including `.pls`, `.m3u` and HLS (`.m3u8`)
   playlists.
 - **Favorites and history:** reorder favorites with drag and drop or the keyboard.
-- **Song history** shows the last 100 titles reported by your stations, with the station and time.
-  Tap the heart to keep a song in **Liked songs** even after you clear the history. You can
-  search for a title on Spotify, Apple Music or YouTube from either list.
+- **Song history** shows the last 100 titles reported by your stations, grouped by day with the
+  station and time; play a song's station again straight from the list. Tap the heart to keep
+  a song in **Liked songs** even after you clear the history. You can search for a title on
+  Spotify, Apple Music or YouTube from either list (not on TV).
+- **Stage:** a full-screen view with a large clock, the song title and a wave that moves with
+  the music. While it fills the screen and a station plays, the display stays on.
 - **Now playing:** song titles from the stream, in the window, the tray tooltip and the system
   media overlay.
 - **Equalizer:** 10 bands, 12 presets and your own.
-- **Animated spectrum** that moves with the music.
-- **Sleep timer:** stops playback after 15 to 90 minutes.
+- **Animated spectrum** on the stage and in the floating player.
+- **Sleep timer:** stops playback after 15 to 180 minutes.
 - **Floating player** (desktop): a small, freely resizable window that stays on top.
 - **Keyboard first** (desktop): every shortcut can be changed, inside the app and system-wide;
   media keys always work.
 - **Tray and autostart** (desktop): start at sign-in, close to the tray.
 - **Background playback** (Android, iPhone): keeps playing with the screen off, controls in the
   notification, on the lock screen and on Bluetooth devices.
-- **TV:** on Fire TV and Android TV, a large layout you operate with the remote.
+- **TV:** on Fire TV and Android TV, a large layout you operate with the remote, with your
+  favorites as a shelf of station covers.
 - **Accessible:** built and tested for WCAG 2.2 AA (screen readers, keyboard, contrast).
 - **Languages:** English, German, Spanish, French and Turkish.
 - **Private:** SysRadio collects no data. Favorites and settings stay on your device; see
@@ -108,6 +140,7 @@ The same app runs everywhere, but not every feature exists on every system:
 | **System-wide shortcuts**      | yes                     | on X11; not on Wayland (see below)                  | no; media keys and the TV remote work     | no                               |
 | **Equalizer and spectrum**     | yes                     | yes                                                 | yes                                       | no                               |
 | **Background and lock screen** | plays on when minimized | plays on when minimized                             | yes: notification, lock screen, Bluetooth | yes: lock screen, Control Center |
+| **Stage keeps the display on** | yes                     | no                                                  | yes                                       | yes                              |
 | **Updates**                    | install themselves      | AppImage installs itself; deb and rpm show a notice | notice in the app; install the new APK    | rebuild and reinstall            |
 
 See [Known limitations](#known-limitations) for the details per system.

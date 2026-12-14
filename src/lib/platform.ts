@@ -236,6 +236,75 @@ export interface Platform {
   onSnapshot(handler: (snapshot: PlayerSnapshot) => void): Promise<() => void>;
   onSpectrum(handler: (levels: number[]) => void): Promise<() => void>;
   sendCommand(command: PlayerCommand): void;
+  /** Stage: window fullscreen (desktop, browser) or immersive mode (phone). Never rejects for a refusal. */
+  setFullscreen(on: boolean): Promise<void>;
+  isFullscreen(): Promise<boolean>;
+  /** Fullscreen changed, also from outside the app (green button, Win+Down, Esc in the browser). */
+  onFullscreenChange(handler: (on: boolean) => void): Promise<() => void>;
+  /** Keeps the display on (stage open in fullscreen while playing); `false` releases it again. */
+  keepAwake(on: boolean): Promise<void>;
+}
+
+/** The three fullscreen functions of [`Platform`]. */
+export type FullscreenControl = Pick<
+  Platform,
+  'setFullscreen' | 'isFullscreen' | 'onFullscreenChange'
+>;
+
+/** The part of a Tauri window the desktop fullscreen needs (the real window has more). */
+export interface FullscreenWindow {
+  setFullscreen(on: boolean): Promise<void>;
+  isFullscreen(): Promise<boolean>;
+  onResized(handler: () => void): Promise<() => void>;
+}
+
+/**
+ * Desktop: the window's own fullscreen. Tauri has no event for it, so a resize asks again and
+ * only a real change is reported (a resize while dragging is not one).
+ */
+export function desktopFullscreen(win: FullscreenWindow): FullscreenControl {
+  return {
+    setFullscreen: (on) => win.setFullscreen(on),
+    isFullscreen: () => win.isFullscreen(),
+    async onFullscreenChange(handler) {
+      let last = await win.isFullscreen();
+      let asked = 0;
+      return win.onResized(() => {
+        const mine = ++asked;
+        void win.isFullscreen().then(
+          (on) => {
+            // A newer resize asked after this one; its answer is the current one.
+            if (mine !== asked || on === last) return;
+            last = on;
+            handler(on);
+          },
+          () => {},
+        );
+      });
+    },
+  };
+}
+
+/** Phone and tablet: fullscreen is the native immersive mode (system bars hidden), nothing without the plugin. */
+export function mobileFullscreen(
+  native: Pick<NativeMedia, 'setImmersive'> | null,
+): FullscreenControl {
+  let immersive = false;
+  const handlers = new Set<(on: boolean) => void>();
+  return {
+    async setFullscreen(on) {
+      if (!native) return;
+      await native.setImmersive(on);
+      if (on === immersive) return;
+      immersive = on;
+      for (const handler of [...handlers]) handler(on);
+    },
+    isFullscreen: async () => immersive,
+    async onFullscreenChange(handler) {
+      handlers.add(handler);
+      return () => void handlers.delete(handler);
+    },
+  };
 }
 
 function proxied(base: string, token: string, path: string, params: Record<string, string>) {
@@ -326,6 +395,9 @@ export async function tauriPlatform(): Promise<Platform> {
   });
   const store = await load('sysradio.json', { defaults: {}, autoSave: 300 });
   const win = getCurrentWindow();
+  // Desktop windows go fullscreen themselves; on a phone it is the native immersive mode.
+  const fullscreen =
+    os === 'android' || os === 'ios' ? mobileFullscreen(native) : desktopFullscreen(win);
   const listenTo = <T>(event: string, handler: (payload: T) => void) =>
     listen<T>(event, (e) => handler(e.payload));
 
@@ -425,6 +497,12 @@ export async function tauriPlatform(): Promise<Platform> {
     onSnapshot: (handler) => listenTo('player-snapshot', handler),
     onSpectrum: (handler) => listenTo('player-spectrum', handler),
     sendCommand: (command) => void emitTo('main', 'player-command', command).catch(() => {}),
+    ...fullscreen,
+    // Mobile: the media plugin sets the window flag; desktop: the shell holds a system assertion.
+    keepAwake: (on) =>
+      os === 'android' || os === 'ios'
+        ? (native?.setKeepAwake(on) ?? Promise.resolve())
+        : invoke('set_keep_awake', { on }),
   };
 }
 
@@ -495,10 +573,14 @@ export function browserPlatform(search = window.location.search): Platform {
     }
   };
   const playSample = (session: string) => {
+    // Tests may set `sysradio:fake-error` to make every connection fail.
+    if (read<boolean>('fake-error')) return 'http://127.0.0.1:1/unreachable.mp3';
     sample ||= sampleWav();
     // Simulate a station sending its first title shortly after connecting.
     setTimeout(() => {
-      for (const h of nowPlaying) h({ session, title: 'Beispiel-Interpret – Beispieltitel' });
+      // Tests may set `sysradio:fake-title` (a JSON string) to try other titles.
+      const title = read<string>('fake-title') ?? 'Beispiel-Interpret – Beispieltitel';
+      for (const h of nowPlaying) h({ session, title });
     }, 300);
     return sample;
   };
@@ -523,7 +605,8 @@ export function browserPlatform(search = window.location.search): Platform {
       audio.src = playSample('hls');
       return () => {};
     },
-    logoUrl: () => '',
+    // Only logos bundled with the app (public/sample-logos): no network access in this variant.
+    logoUrl: (favicon) => (favicon.startsWith('sample-logos/') ? `/${favicon}` : ''),
     async search(query) {
       const name = query.name.trim().toLowerCase();
       const tag = query.tag.trim().toLowerCase();
@@ -603,6 +686,22 @@ export function browserPlatform(search = window.location.search): Platform {
     onSnapshot: (handler) => on('snapshot', handler),
     onSpectrum: (handler) => on('spectrum', handler),
     sendCommand: (command) => post('command', command),
+    // The Fullscreen API refuses without a user gesture; the stage then simply stays windowed.
+    async setFullscreen(on) {
+      try {
+        if (on) await document.documentElement.requestFullscreen();
+        else if (document.fullscreenElement) await document.exitFullscreen();
+      } catch {
+        // Refused or unsupported.
+      }
+    },
+    isFullscreen: async () => document.fullscreenElement != null,
+    async onFullscreenChange(handler) {
+      const listener = () => handler(document.fullscreenElement != null);
+      document.addEventListener('fullscreenchange', listener);
+      return () => document.removeEventListener('fullscreenchange', listener);
+    },
+    keepAwake: async () => {},
   };
 }
 

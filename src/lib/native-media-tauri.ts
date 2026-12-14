@@ -23,6 +23,8 @@ export function tauriNativeMedia(): NativeMedia {
       invoke<{ tv: boolean; distribution?: 'github' | 'store' }>(command('device_info')),
     moveToBack: () => invoke(command('move_to_back')),
     quit: () => invoke(command('quit')),
+    setKeepAwake: (on) => invoke(command('set_keep_awake'), { on }),
+    setImmersive: (on) => invoke(command('set_immersive'), { on }),
     onState: (handler) => listen<NativeState>('state', handler),
     onSpectrum: (handler) => listen('spectrum', handler),
     onBack: (handler) => listen('back', () => handler()),

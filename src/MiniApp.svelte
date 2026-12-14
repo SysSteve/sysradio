@@ -11,11 +11,12 @@
   import VolumeOff from '@lucide/svelte/icons/volume-x';
   import X from '@lucide/svelte/icons/x';
   import Festive from './components/Festive.svelte';
-  import StationLogo from './components/StationLogo.svelte';
+  import Cover from './components/Cover.svelte';
   import Visualizer from './components/Visualizer.svelte';
   import WinterScene from './components/WinterScene.svelte';
   import { WINTER_STRIP } from './lib/winter-scenes';
   import { translator } from './lib/i18n';
+  import { sleeveVars } from './lib/sleeve';
   import { actionFor, ariaKeys, bindingParts } from './lib/keybindings';
   import type { Platform } from './lib/platform';
   import { tooltip } from './lib/tooltip';
@@ -47,6 +48,14 @@
 
   $effect(() => {
     if (snap) document.documentElement.lang = snap.locale;
+  });
+
+  // The sleeve follows the logo of the station in the main window (it sends the palette).
+  $effect(() => {
+    const root = document.documentElement.style;
+    for (const [name, value] of Object.entries(sleeveVars(snap?.palette?.hue ?? null))) {
+      root.setProperty(name, value);
+    }
   });
 
   const send = (command: PlayerCommand) => platform.sendCommand(command);
@@ -102,7 +111,12 @@
   {/if}
 
   <div class="logo" data-tauri-drag-region>
-    <StationLogo favicon={snap?.station?.logo ?? ''} logoUrl={(u) => u} size={56} tone="hero" />
+    <Cover
+      favicon={snap?.station?.logo ?? ''}
+      logoUrl={(u) => u}
+      palette={snap?.palette ?? null}
+      size={56}
+    />
   </div>
 
   <div class="info" data-tauri-drag-region>
@@ -236,10 +250,15 @@
     height: 100%;
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
     overflow: hidden;
-    color: var(--on-hero);
-    background-color: var(--hero-2);
-    background-image: linear-gradient(135deg, var(--hero-1), var(--hero-2));
+    color: var(--on-sleeve);
+    background-color: var(--sleeve);
     user-select: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mini {
+      transition: background-color 400ms;
+    }
   }
 
   .bg {
@@ -298,7 +317,7 @@
     gap: var(--space-1);
     min-height: 1.3em;
     font-size: var(--font-size-sm);
-    color: var(--on-hero-muted);
+    color: var(--on-sleeve-muted);
   }
 
   .line-text {
@@ -311,8 +330,8 @@
     flex: none;
     padding: 0 6px;
     border-radius: var(--radius-pill);
-    background: rgb(255 255 255 / 0.16);
-    color: var(--on-hero);
+    background: var(--sleeve-wash);
+    color: var(--on-sleeve);
     font-size: 0.625rem;
     font-weight: 800;
     letter-spacing: 0.06em;
@@ -343,7 +362,7 @@
     border: 0;
     border-radius: var(--radius-md);
     background: none;
-    color: var(--on-hero);
+    color: var(--on-sleeve);
     opacity: 0.88;
   }
 
@@ -353,12 +372,12 @@
   }
 
   .window .update {
-    color: var(--viz-1);
+    color: var(--on-sleeve);
     opacity: 1;
   }
 
   .btn:hover:not(:disabled) {
-    background: rgb(255 255 255 / 0.14);
+    background: var(--sleeve-wash);
     opacity: 1;
   }
 
@@ -373,7 +392,7 @@
   .btn:focus-visible,
   .play:focus-visible,
   .volume:focus-visible {
-    outline-color: var(--on-hero);
+    outline-color: var(--on-sleeve);
   }
 
   .play {
@@ -384,12 +403,12 @@
     height: 42px;
     border: 0;
     border-radius: 50%;
-    background: var(--on-hero);
-    color: var(--hero-2);
+    background: var(--on-sleeve);
+    color: var(--sleeve);
   }
 
   .play:disabled {
-    background: rgb(255 255 255 / 0.3);
+    background: var(--sleeve-wash-disabled);
   }
 
   .play :global(.spin) {
@@ -419,8 +438,8 @@
     border-radius: var(--radius-pill);
     background: linear-gradient(
       to right,
-      var(--on-hero) var(--fill),
-      var(--hero-control) var(--fill)
+      var(--on-sleeve) var(--fill),
+      var(--sleeve-line) var(--fill)
     );
   }
 
@@ -430,7 +449,7 @@
     height: 14px;
     margin-top: -5px;
     border-radius: 50%;
-    background: var(--on-hero);
+    background: var(--on-sleeve);
   }
 
   .fav {

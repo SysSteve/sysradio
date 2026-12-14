@@ -12,6 +12,9 @@ import {
   defaultShortcuts,
 } from './keybindings';
 import * as lib from './library';
+import { LogoPaletteCache, loadPixels } from './logo-palette';
+import { SleeveState } from './sleeve-state.svelte';
+import { wantsWake } from './stage';
 import { NativePlayer } from './native-player.svelte';
 import { Player, type AudioLike, type PlayerLike } from './player.svelte';
 import type { Platform } from './platform';
@@ -23,6 +26,7 @@ import {
   SONG_HISTORY_LIMIT,
   type Song,
 } from './songs';
+import { CUSTOM_PREFIX } from './types';
 import type {
   KeyBinding,
   LibraryData,
@@ -39,6 +43,8 @@ export type Tab = 'favorites' | 'search' | 'recent' | 'eq' | 'settings';
 export interface Notice {
   text: string;
   undo?: () => void;
+  /** Station whose tile takes the focus after "Undo" (TV shelf). */
+  focusId?: string;
 }
 
 /** Input of the "add station by address" form. */
@@ -71,10 +77,20 @@ export class AppState {
   likedSongs = $state.raw<Song[]>([]);
   currentSong = $derived.by(() => {
     const { station, status, title } = this.player;
-    return station && status === 'playing' ? songFromTitle(title, station.name, Date.now()) : null;
+    return station && status === 'playing'
+      ? songFromTitle(title, station.name, Date.now(), {
+          stationId: station.id,
+          favicon: station.favicon,
+        })
+      : null;
   });
+  /** The song whose station is being looked up in the directory (the row shows it is busy). */
+  songLookup = $state.raw<Song | null>(null);
+  #songRequest = 0;
   likedTitles = $derived(new Set(this.likedSongs.map((song) => songKey(song.title))));
   tab = $state<Tab>('favorites');
+  /** When the current playback started (ms since epoch; the TV band shows the time); null while stopped. */
+  playingSince = $state<number | null>(null);
   notice = $state<Notice | null>(null);
   ready = $state(false);
   /** System-wide shortcuts another program already holds. */
@@ -98,12 +114,29 @@ export class AppState {
     );
   }
   #sleepTimer: ReturnType<typeof setInterval> | undefined;
+  /** The stage (fullscreen clock and wave) is open. */
+  stageOpen = $state(false);
+  /** The window is fullscreen (phone: immersive) while the stage is open; the wake lock needs it. */
+  stageFullscreen = $state(false);
+  /** The stage switched fullscreen on, so closing it switches it off again (and only then). */
+  #stageSetFullscreen = false;
+  /** Opening is in progress: a "left fullscreen" report in this phase is the switch itself. */
+  #stageEntering = false;
+  #stageRun = 0;
+  #stageUnlisten: (() => void) | undefined;
+  #awake = false;
+  /** The page is shown; a hidden window (tray, minimized) must not hold the display on. */
+  pageVisible = $state(typeof document === 'undefined' || document.visibilityState !== 'hidden');
   /** Text for screen readers after drag and drop or similar silent changes. */
   announcement = $state('');
   readonly systemLanguage: string;
   readonly player: PlayerLike;
   readonly platform: Platform;
   readonly graph: AudioEffects;
+  /** Colour of the player surface, taken from the logo of the current station. */
+  /** Logo palettes by URL (one cache for the sleeve and the TV shelf's tiles). */
+  readonly palettes = new LogoPaletteCache(loadPixels);
+  readonly sleeve = new SleeveState(this.palettes);
 
   constructor(platform: Platform, audio: HTMLAudioElement, systemLanguage = navigator.language) {
     this.platform = platform;
@@ -127,6 +160,7 @@ export class AppState {
           audio as AudioLike,
         );
     this.player.onStart = (station) => {
+      this.playingSince = Date.now();
       this.library = lib.pushRecent(this.library, station);
       this.settings.lastStationId = station.id;
       if (!lib.isCustom(station)) platform.countClick(station.id);
@@ -136,6 +170,21 @@ export class AppState {
       // The web chain is built on the first playback; the native one only needs the settings again.
       void this.graph.ensure().then(() => this.#applyEq());
     };
+    $effect.root(() => {
+      $effect(() => {
+        if (!this.player.active) this.playingSince = null;
+      });
+    });
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        this.pageVisible = document.visibilityState !== 'hidden';
+      });
+    }
+    // The display stays on only for an open, fullscreen stage with playback; released as soon as
+    // one of the three ends (also by stop, sleep timer and error, which close nothing).
+    $effect.root(() => {
+      $effect(() => this.#syncAwake());
+    });
     // The favourites are the queue of the native player (next/previous, also from the lock screen).
     if (native) {
       $effect.root(() => {
@@ -228,6 +277,7 @@ export class AppState {
     this.library = lib.removeFavorite(this.library, station.id);
     this.notice = {
       text: this.t('favorites.removed', station.name),
+      focusId: station.id,
       undo: () => {
         this.library = lib.addFavorite(this.library, station, index);
       },
@@ -339,6 +389,36 @@ export class AppState {
     if (next) this.player.play(next);
   }
 
+  /**
+   * Plays the station a listed song came from. The entry only names the station: it comes from
+   * local storage and may be old or changed, so the station itself is always looked up (own
+   * lists first, then the directory) and never built from the entry.
+   */
+  async playSong(song: Song) {
+    if (this.songLookup === song) return;
+    // Only the latest request may act: a slow lookup must not override a later click.
+    const request = ++this.#songRequest;
+    this.songLookup = null;
+    const id = song.stationId;
+    let station = this.findStation(id ?? null);
+    if (!station && id && !id.startsWith(CUSTOM_PREFIX)) {
+      this.songLookup = song;
+      try {
+        station = (await this.platform.byIds([id])).find((s) => s.id === id);
+      } catch {
+        if (request === this.#songRequest) {
+          this.songLookup = null;
+          this.notice = { text: this.t('songs.lookupFailed') };
+        }
+        return;
+      }
+      if (request !== this.#songRequest) return;
+      this.songLookup = null;
+    }
+    if (station) this.player.play(station);
+    else this.notice = { text: this.t('songs.unavailable') };
+  }
+
   playFavorite(id: string) {
     const station = this.findStation(id);
     if (station) this.player.play(station);
@@ -374,6 +454,8 @@ export class AppState {
 
   async setMini(enabled: boolean) {
     this.settings.mini = enabled;
+    // The floating player has no stage, and the main window is hidden behind it.
+    if (enabled) await this.closeStage();
     await this.platform.setMiniMode(enabled);
   }
 
@@ -397,6 +479,77 @@ export class AppState {
       case 'show':
         return void this.platform.showWindow();
     }
+  }
+
+  // --- Stage -----------------------------------------------------------------------------------
+
+  #syncAwake() {
+    const want = wantsWake({
+      open: this.stageOpen,
+      fullscreen: this.stageFullscreen,
+      playing: this.player.status === 'playing',
+      visible: this.pageVisible,
+      form: this.platform.capabilities.form,
+    });
+    if (want === this.#awake) return;
+    this.#awake = want;
+    // The assertion is only a convenience: a platform that refuses must not break the stage.
+    void this.platform.keepAwake(want).catch(() => {});
+  }
+
+  /** Opens the stage and takes the window to fullscreen (phone: immersive). TV stays as it is. */
+  async openStage() {
+    if (this.stageOpen) return;
+    this.stageOpen = true;
+    if (this.platform.capabilities.form === 'tv') return;
+    const run = ++this.#stageRun;
+    this.#stageEntering = true;
+    try {
+      this.#stageUnlisten = await this.platform
+        .onFullscreenChange((on) => this.#onFullscreenChange(on))
+        .catch(() => undefined);
+      if (run !== this.#stageRun) return this.#stageUnlisten?.();
+      // Already fullscreen (e.g. the user did it): the stage leaves it as it found it.
+      const already = await this.platform.isFullscreen().catch(() => false);
+      if (run !== this.#stageRun) return;
+      if (!already) {
+        this.#stageSetFullscreen = true;
+        await this.platform.setFullscreen(true).catch(() => {});
+      }
+      if (run !== this.#stageRun) return;
+      this.stageFullscreen = await this.platform.isFullscreen().catch(() => false);
+    } finally {
+      if (run === this.#stageRun) this.#stageEntering = false;
+    }
+  }
+
+  /** Closes the stage; restores the window only if the stage had switched it to fullscreen. */
+  async closeStage() {
+    if (!this.stageOpen) return;
+    this.stageOpen = false;
+    this.stageFullscreen = false;
+    this.#stageRun++;
+    this.#stageEntering = false;
+    this.#syncAwake();
+    this.#stageUnlisten?.();
+    this.#stageUnlisten = undefined;
+    if (this.#stageSetFullscreen) {
+      this.#stageSetFullscreen = false;
+      await this.platform.setFullscreen(false).catch(() => {});
+    }
+  }
+
+  #onFullscreenChange(on: boolean) {
+    if (!this.stageOpen) return;
+    if (on) {
+      this.stageFullscreen = true;
+      return;
+    }
+    // Reports during opening may still be the old state; later ones are the user leaving.
+    if (this.#stageEntering) return;
+    // Left outside the app (green button, Win+Down, Esc): nothing to restore, the stage closes too.
+    this.#stageSetFullscreen = false;
+    void this.closeStage();
   }
 
   // --- Sleep timer ---------------------------------------------------------------------------

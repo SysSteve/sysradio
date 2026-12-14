@@ -246,18 +246,42 @@ describe('submit', () => {
     expect(treeCall.body.tree).toHaveLength(3);
   });
 
-  it('syncs the fork once on 422 and retries', async () => {
-    let first = true;
+  it("submit builds the branch on the fork's master", async () => {
+    const FORK = 'fork-master-sha';
+    const UP = 'upstream-master-sha';
     const t = scripted((m, p) => {
-      if (p.endsWith('/git/trees') && first) {
-        first = false;
-        return [422, {}];
-      }
-      if (p.endsWith('/merge-upstream')) return [200, {}];
+      if (p === '/repos/microsoft/winget-pkgs/git/ref/heads/master')
+        return [200, { object: { sha: UP } }];
+      if (p === '/repos/bot/winget-pkgs/git/ref/heads/master')
+        return [200, { object: { sha: FORK } }];
+      if (p === `/repos/bot/winget-pkgs/git/commits/${FORK}`)
+        return [200, { tree: { sha: 'fork-tree' } }];
+      if (p.endsWith('/merge-upstream')) return [409, {}];
     });
     await run(t);
-    expect(t.counts.get('POST /repos/bot/winget-pkgs/merge-upstream')).toBe(1);
-    expect(t.counts.get('POST /repos/bot/winget-pkgs/git/trees')).toBe(2);
+    const order = t.calls
+      .filter((c) => c.path.startsWith('/repos/bot/') || c.path.includes('/git/'))
+      .map((c) => `${c.method} ${c.path}`);
+    expect(order).toEqual([
+      'POST /repos/bot/winget-pkgs/merge-upstream',
+      'GET /repos/bot/winget-pkgs/git/ref/heads/master',
+      `GET /repos/bot/winget-pkgs/git/commits/${FORK}`,
+      'POST /repos/bot/winget-pkgs/git/trees',
+      'POST /repos/bot/winget-pkgs/git/commits',
+      'POST /repos/bot/winget-pkgs/git/refs',
+    ]);
+    const tree = t.calls.find((c) => c.path.endsWith('/git/trees'))!;
+    expect(tree.body.base_tree).toBe('fork-tree');
+    expect(tree.body.tree).toHaveLength(3);
+    const commit = t.calls.find((c) => c.path.endsWith('/git/commits') && c.method === 'POST')!;
+    expect(commit.body.parents).toEqual([FORK]);
+    expect(JSON.stringify(t.calls.map((c) => c.body))).not.toContain(UP);
+    expect(t.calls.some((c) => c.path.startsWith('/repos/microsoft/winget-pkgs/git/'))).toBe(false);
+  });
+
+  it('ignores a failing fork sync and still submits', async () => {
+    const t = scripted((m, p) => (p.endsWith('/merge-upstream') ? [403, {}] : undefined));
+    await run(t);
     expect(t.writes().some((c) => c.path === '/repos/microsoft/winget-pkgs/pulls')).toBe(true);
   });
 

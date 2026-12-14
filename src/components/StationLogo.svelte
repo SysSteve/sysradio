@@ -5,18 +5,18 @@
     favicon,
     logoUrl,
     size = 40,
-    tone = 'default',
   }: {
     favicon: string | null | undefined;
     logoUrl: (favicon: string) => string;
     size?: number;
-    tone?: 'default' | 'hero';
   } = $props();
 
   const RETRY_DELAY_MS = 3000;
 
   let failed = $state(false);
   let retried = $state(false);
+  // While the second try is pending the placeholder shows, not the browser's broken-image icon.
+  let waiting = $state(false);
   const baseSrc = $derived(favicon ? logoUrl(favicon) : '');
   // The extra parameter keeps the browser from reusing the failed result; the proxy ignores it.
   const src = $derived(retried ? `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}retry=1` : baseSrc);
@@ -27,6 +27,7 @@
     void baseSrc;
     failed = false;
     retried = false;
+    waiting = false;
     return () => clearTimeout(timer);
   });
 
@@ -37,14 +38,26 @@
       return;
     }
     clearTimeout(timer);
-    timer = setTimeout(() => (retried = true), RETRY_DELAY_MS);
+    waiting = true;
+    timer = setTimeout(() => {
+      retried = true;
+      waiting = false;
+    }, RETRY_DELAY_MS);
   }
 </script>
 
 <!-- Decorative: the station name is always written next to the logo. -->
-<span class="logo {tone}" style:--size="{size}px" aria-hidden="true">
-  {#if src && !failed}
-    <img {src} alt="" width={size} height={size} loading="lazy" onerror={onError} />
+<span class="logo" style:--size="{size}px" aria-hidden="true">
+  {#if src && !failed && !waiting}
+    <img
+      {src}
+      alt=""
+      width={size}
+      height={size}
+      loading="lazy"
+      crossorigin="anonymous"
+      onerror={onError}
+    />
   {:else}
     <RadioIcon size={Math.round(size * 0.5)} />
   {/if}
@@ -64,17 +77,10 @@
     color: var(--brand);
   }
 
-  .logo.hero {
-    border-radius: var(--radius-lg);
-    background: rgb(255 255 255 / 0.14);
-    color: var(--on-hero);
-    outline: 1px solid rgb(255 255 255 / 0.18);
-  }
-
   img {
     width: 100%;
     height: 100%;
     object-fit: contain;
-    background: #fff;
+    background: var(--logo-plate);
   }
 </style>

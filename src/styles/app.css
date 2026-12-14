@@ -24,6 +24,189 @@ body {
   --inset-left: max(env(safe-area-inset-left, 0px), var(--sys-inset-left, 0px));
 }
 
+/*
+ * Sleeve colours (the player surface). The app sets --sleeve-light|dark and the stage values from
+ * the logo's hue at run time (src/lib/sleeve.ts); until then, and for logos without a clear
+ * colour, the neutral tokens apply.
+ */
+:root {
+  --sleeve: var(--sleeve-light, var(--sleeve-neutral));
+  --on-sleeve: var(--on-sleeve-light, var(--on-sleeve-neutral));
+  --on-sleeve-muted: var(--on-sleeve-muted-light, var(--on-sleeve-muted-neutral));
+  --sleeve-line: var(--sleeve-line-light, var(--sleeve-line-neutral));
+  --stage-bg: var(--stage-bg-neutral);
+  --stage-text: var(--stage-text-neutral);
+  --stage-muted: var(--stage-muted-neutral);
+  --stage-wave: var(--stage-wave-neutral);
+}
+
+/* Translucent fills for buttons and chips on the sleeve (hover, pressed, disabled). */
+:root {
+  --sleeve-wash: color-mix(in srgb, var(--on-sleeve) 14%, transparent);
+  --sleeve-wash-strong: color-mix(in srgb, var(--on-sleeve) 22%, transparent);
+  --sleeve-wash-disabled: color-mix(in srgb, var(--on-sleeve) 30%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sleeve: var(--sleeve-dark, var(--sleeve-neutral));
+    --on-sleeve: var(--on-sleeve-dark, var(--on-sleeve-neutral));
+    --on-sleeve-muted: var(--on-sleeve-muted-dark, var(--on-sleeve-muted-neutral));
+    --sleeve-line: var(--sleeve-line-dark, var(--sleeve-line-neutral));
+  }
+}
+
+/*
+ * Pills on the sleeve (SleevePills, SleepTimer): outline in the sleeve line colour; the main pill
+ * and a pressed pill are the sleeve's colours turned around. Texts show on the wide card and
+ * when the pills are labelled (TV); on narrow windows only the main pill may carry one, and a
+ * running sleep timer shows its minutes as a badge.
+ */
+.pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 11px;
+  border: 1.5px solid var(--sleeve-line);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--on-sleeve);
+  font-size: var(--font-size-sm);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.pill.main {
+  min-width: 48px;
+  height: 48px;
+  padding: 0 14px;
+}
+
+.pill.main {
+  border-color: var(--on-sleeve);
+  background: var(--on-sleeve);
+  color: var(--sleeve);
+}
+
+/* Pressed or running: only the main pill is light; these keep the outline, take the strong
+   border and a soft fill, and their icon is filled. */
+.pill[aria-pressed='true'],
+.pill[aria-expanded='true'],
+.pill.active {
+  border-color: var(--on-sleeve);
+  background: var(--sleeve-wash-strong);
+}
+
+.pill.active svg {
+  fill: currentColor;
+}
+
+.pill:focus-visible {
+  outline-color: var(--on-sleeve);
+}
+
+.pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .pill:hover:not(:disabled, .main, [aria-pressed='true'], [aria-expanded='true'], .active) {
+    background: var(--sleeve-wash);
+  }
+  .pill.main:hover:not(:disabled) {
+    transform: scale(1.03);
+  }
+}
+
+@media (hover: none) {
+  .pill:active:not(:disabled, .main, [aria-pressed='true'], [aria-expanded='true'], .active) {
+    background: var(--sleeve-wash);
+  }
+}
+
+.pill.main:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pill.main {
+    transition: transform 0.12s ease;
+  }
+}
+
+:root:is([data-form='phone'], [data-form='tv']) .pill {
+  min-width: var(--size-touch);
+  height: var(--size-touch);
+}
+
+:root:is([data-form='phone'], [data-form='tv']) .pill.main {
+  min-width: 48px;
+  height: 48px;
+}
+
+/* TV: the focused pill also takes the look a pointer gives it. */
+:root[data-form='tv'] .pill:focus-visible:not(:disabled, [aria-pressed='true'], .main) {
+  background: var(--sleeve-wash-strong);
+}
+
+.pill .spin {
+  animation: pill-spin 1s linear infinite;
+}
+
+@keyframes pill-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pill-text {
+  display: none;
+}
+
+/* The main pill always names itself; the others only where there is room (see below). */
+.pill.main .pill-text {
+  display: inline;
+}
+
+.pill .badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--on-sleeve);
+  color: var(--sleeve);
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+}
+
+.pills.labelled .pill-text {
+  display: inline;
+}
+
+.pills.labelled .pill .badge {
+  display: none;
+}
+
+/* Wide card (frame of 760 px and more) and roomy sleeves: room for the texts. */
+@container frame (min-width: 760px) {
+  :root:not([data-form='tv']) .pills .pill-text {
+    display: inline;
+  }
+  :root:not([data-form='tv']) .pills .pill .badge {
+    display: none;
+  }
+}
+
 /* TV: read from the sofa, so all type grows (tokens are in rem). */
 :root[data-form='tv'] {
   font-size: var(--font-scale-tv);
@@ -196,6 +379,11 @@ button {
   color: var(--text-muted);
 }
 
+::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
 .input,
 .select {
   width: 100%;
@@ -227,14 +415,28 @@ button {
   font-size: var(--font-size-sm);
 }
 
+/* TV: the notice floats over the bottom edge, so the panel keeps its height and Undo stays in view. */
+:root[data-form='tv'] .notice {
+  position: fixed;
+  z-index: 800;
+  right: var(--size-tv-overscan-x);
+  bottom: calc(var(--size-tv-overscan-y) + var(--space-2));
+  left: var(--size-tv-overscan-x);
+  margin: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  font-size: var(--font-size-md);
+}
+
 /*
  * Start on a phone or TV (public/boot.js): until the UI shows the restored state, the page has
- * the player's dark hero colours. The status bar keeps its light icons readable and nothing
- * flashes white. Desktop windows never get the attribute.
+ * the neutral sleeve colour of the current scheme. The status bar's icons follow the system
+ * scheme as well (MainActivity.applySystemBars), so they stay readable on it and nothing flashes
+ * white in the dark scheme. Desktop windows never get the attribute.
  */
 :root[data-booting] body {
-  background-color: var(--hero-2);
-  background-image: linear-gradient(135deg, var(--hero-1) 0%, var(--hero-2) 100%);
+  background-color: var(--sleeve-neutral);
 }
 
 /* The UI is mounted before the saved state is back: no glimpse of "no station selected".

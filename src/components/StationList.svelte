@@ -351,6 +351,18 @@
     padding-inline-end: var(--space-1);
   }
 
+  /* With a pointer the row actions show on hover and focus; on touch and TV they are always there. */
+  @media (hover: hover) {
+    :global(:root:not([data-form='tv'])) .actions {
+      opacity: 0;
+    }
+    :global(:root:not([data-form='tv'])) .row:hover .actions,
+    :global(:root:not([data-form='tv'])) .row:focus-within .actions,
+    :global(:root:not([data-form='tv'])) .row.lifted .actions {
+      opacity: 1;
+    }
+  }
+
   /* Narrow window on the desktop only: phones keep 44 px targets. */
   @media (max-width: 379px) {
     :global(:root:not([data-form='phone'], [data-form='tv'])) .actions .icon-btn {

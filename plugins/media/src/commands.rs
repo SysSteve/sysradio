@@ -1,6 +1,6 @@
 //! Commands of the web view; each is forwarded to the native plugin under its camelCase name.
 
-use crate::models::{DeviceInfo, Eq, NativeState, Play, Queue, Sleep, Spectrum, Volume};
+use crate::models::{DeviceInfo, Eq, NativeState, On, Play, Queue, Sleep, Spectrum, Volume};
 use crate::{MediaExt, Result, Station};
 use serde::Serialize;
 use tauri::{command, ipc::Channel, AppHandle, Runtime};
@@ -78,6 +78,18 @@ pub(crate) async fn set_spectrum<R: Runtime>(app: AppHandle<R>, enabled: bool) -
     app.sysradio_media()
         .call("setSpectrum", Spectrum { enabled })
         .await
+}
+
+/// Stage: keeps the display on (Android: window flag, iOS: idle timer) while it plays fullscreen.
+#[command]
+pub(crate) async fn set_keep_awake<R: Runtime>(app: AppHandle<R>, on: bool) -> Result<()> {
+    app.sysradio_media().call("setKeepAwake", On { on }).await
+}
+
+/// Stage: hides or shows the system bars (Android; a no-op on iOS).
+#[command]
+pub(crate) async fn set_immersive<R: Runtime>(app: AppHandle<R>, on: bool) -> Result<()> {
+    app.sysradio_media().call("setImmersive", On { on }).await
 }
 
 #[command]

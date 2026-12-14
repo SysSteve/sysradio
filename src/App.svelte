@@ -12,15 +12,16 @@
   import { goBack } from './lib/back';
   import { actionFor } from './lib/keybindings';
   import { focusables, installSpatialNav } from './lib/spatial-nav';
+  import { sleeveVars } from './lib/sleeve';
   import { toLevels } from './lib/spectrum';
   import type { PlayerSnapshot, ShortcutAction } from './lib/types';
-  import AmbientScreen from './components/AmbientView.svelte';
   import EqualizerView from './components/EqualizerView.svelte';
   import LibraryView from './components/LibraryView.svelte';
   import Notice from './components/Notice.svelte';
-  import PlayerBar from './components/PlayerBar.svelte';
+  import Sleeve from './components/Sleeve.svelte';
   import SearchView from './components/SearchView.svelte';
   import SettingsView from './components/SettingsView.svelte';
+  import StageView from './components/StageView.svelte';
   import UpdateBanner from './components/UpdateBanner.svelte';
 
   let { app }: { app: AppState } = $props();
@@ -55,49 +56,71 @@
   });
 
   /**
-   * TV ambient screen: after minutes without input while a station plays, a dark "now playing"
-   * view covers the app (see `lib/ambient.ts`). The first input only wakes it: that key, tap or
-   * Back is swallowed, so it neither exits the app nor stops the station. Media and volume keys
-   * pass through (they belong to the native media session) and wake it as well.
+   * The stage (see `lib/ambient.ts` for the timing): the stage pill opens it on every device, a
+   * TV also after minutes without input while a station plays. The first input only closes it:
+   * that key, tap or Back is swallowed, so it neither exits the app nor stops the station. Media
+   * and volume keys pass through (they belong to the native media session) and close it as well.
+   * Fullscreen and the wake lock belong to `app.openStage()` / `app.closeStage()`.
    */
-  let ambientView = $state<AmbientView>({
+  let stageView = $state<AmbientView>({
     visible: false,
     position: { x: 0.5, y: 0.5 },
     fading: false,
   });
-  let ambient = $state.raw<AmbientController | null>(null);
+  let stage = $state.raw<AmbientController | null>(null);
+  /** Where the focus returns to when the stage closes. */
   let focusBefore: HTMLElement | null = null;
+  /** The stage was opened with the pill: the focus goes back to it, not to the active element. */
+  let openedByPill = false;
+
+  const stagePill = () => document.querySelector<HTMLElement>('.pill.stage');
+
+  function openStageByPill() {
+    if (!stage || stageView.visible) return;
+    openedByPill = true;
+    focusBefore = stagePill();
+    stage.open();
+  }
+
+  /** Never `body`: the pill, then the start control, then the main area. */
+  function restoreFocus() {
+    const target = focusBefore?.isConnected ? focusBefore : (startControl() ?? stagePill());
+    (target ?? document.querySelector<HTMLElement>('#inhalt'))?.focus();
+  }
 
   $effect(() => {
-    if (caps.form !== 'tv') return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const controller = new AmbientController({
-      enabled: true,
+      enabled: caps.form === 'tv',
       fadeMs: reduced ? 0 : undefined,
       onChange: (view) => {
-        const was = ambientView.visible;
+        const was = stageView.visible;
         if (view.visible && !was) {
-          const active = document.activeElement;
-          focusBefore = active instanceof HTMLElement && active !== document.body ? active : null;
+          if (!openedByPill) {
+            const active = document.activeElement;
+            focusBefore = active instanceof HTMLElement && active !== document.body ? active : null;
+          }
+          openedByPill = false;
+          void app.openStage();
         }
-        ambientView = view;
+        stageView = view;
         if (was && !view.visible) {
+          void app.closeStage();
           // Back where the user was, once the app is visible again.
-          void tick().then(() =>
-            (focusBefore?.isConnected ? focusBefore : startControl())?.focus(),
-          );
+          void tick().then(restoreFocus);
         }
       },
     });
-    ambient = controller;
-    /** Key whose press woke the screen: its repeats and its key-up are swallowed too. */
+    stage = controller;
+    /** Key whose press closed the stage: its repeats and its key-up are swallowed too. */
     let swallowed: string | null = null;
     const stop = (e: Event) => {
       e.preventDefault();
       e.stopImmediatePropagation();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat && e.code === swallowed) return stop(e);
+      if (e.repeat && (e.code === swallowed || controller.view.visible) && !isMediaKey(e.key))
+        return stop(e);
       const dismissed = controller.activity();
       if (!dismissed || isMediaKey(e.key)) return;
       swallowed = e.code;
@@ -108,13 +131,15 @@
       swallowed = null;
       stop(e);
     };
+    let byPointer = false;
     const onPointer = (e: Event) => {
-      if (controller.activity()) stop(e);
+      byPointer = controller.activity();
+      if (byPointer) stop(e);
     };
-    // The click that follows a tap which woke the screen. Not a click made by a key (detail 0):
-    // that one was already handled with its key.
+    // The click that follows a tap which closed the stage (not one after a key, and not a click
+    // made by a key: detail 0, already handled with its key).
     const onClick = (e: MouseEvent) => {
-      if (e.detail > 0 && controller.recentlyDismissed()) stop(e);
+      if (e.detail > 0 && byPointer && controller.recentlyDismissed()) stop(e);
     };
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('keyup', onKeyUp, true);
@@ -126,12 +151,16 @@
       window.removeEventListener('pointerdown', onPointer, true);
       window.removeEventListener('click', onClick, true);
       controller.dispose();
-      ambient = null;
-      ambientView = { ...ambientView, visible: false, fading: false };
+      stage = null;
+      stageView = { ...stageView, visible: false, fading: false };
     };
   });
   $effect(() => {
-    ambient?.setPlaying(player.active);
+    stage?.setPlaying(player.active);
+  });
+  // Closed from outside (fullscreen left, floating player on): the view follows.
+  $effect(() => {
+    if (!app.stageOpen && stageView.visible) stage?.close();
   });
 
   type TabEntry = {
@@ -228,6 +257,7 @@
     const station = player.station;
     return {
       station: station ? { name: station.name, logo: app.platform.logoUrl(station.favicon) } : null,
+      palette: app.sleeve.palette ? { ...app.sleeve.palette } : null,
       status: player.status,
       title: player.title,
       volume: player.volume,
@@ -247,6 +277,17 @@
   $effect(() => {
     snapshot();
     sendSnapshot();
+  });
+
+  // The player surface takes the colour of the station's logo.
+  $effect(() => {
+    app.sleeve.follow(player.station ? app.platform.logoUrl(player.station.favicon) : '');
+  });
+  $effect(() => {
+    const root = document.documentElement.style;
+    for (const [name, value] of Object.entries(sleeveVars(app.sleeve.palette?.hue ?? null))) {
+      root.setProperty(name, value);
+    }
   });
 
   // Spectrum for the floating player, only while it is shown and something plays.
@@ -305,9 +346,9 @@
   // Back button (Android): close what is open, then favourites, then into the background.
   $effect(() => {
     const off = app.platform.onBack(() => {
-      // The Back press that wakes the ambient screen (or its twin as a key event) does nothing else.
-      if (ambient?.view.visible) return void ambient.activity();
-      if (ambient?.recentlyDismissed()) return;
+      // The Back press that closes the stage (or its twin as a key event) does nothing else.
+      if (stage?.view.visible) return void stage.activity();
+      if (stage?.recentlyDismissed()) return;
       goBack(document, {
         tab: app.tab,
         showFavorites: () => {
@@ -369,119 +410,161 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="shell" class:covered={ambientView.visible}>
-  <PlayerBar {app} paused={ambientView.visible} />
+<div class="frame">
+  <div class="shell" class:covered={stageView.visible}>
+    <Sleeve {app} labelled={caps.form === 'tv'} onstage={openStageByPill} />
 
-  <div class="tabs">
-    <div
-      class="tablist"
-      role="tablist"
-      aria-label={t('tabs.label')}
-      tabindex="-1"
-      onkeydown={onTabKeydown}
-    >
-      {#each tabs as tab (tab.id)}
-        {@const Icon = tab.icon}
-        <button
-          bind:this={tabButtons[tab.id]}
-          id="tab-{tab.id}"
-          class="tab"
-          class:icon-only={tab.iconOnly}
-          title={tab.iconOnly ? t(`tabs.${tab.id}`) : undefined}
-          role="tab"
-          aria-selected={app.tab === tab.id}
-          aria-controls="panel"
-          tabindex={app.tab === tab.id ? 0 : -1}
-          onclick={() => (app.tab = tab.id)}
-        >
-          <Icon size={18} aria-hidden="true" />
-          <span class="tab-label" class:visually-hidden={tab.iconOnly}>{t(`tabs.${tab.id}`)}</span>
-        </button>
-      {/each}
-    </div>
-    {#if caps.form === 'tv'}
-      <button
-        bind:this={quitButton}
-        class="tab icon-only"
-        type="button"
-        onclick={quit}
-        onkeydown={onQuitKeydown}
+    <div class="tabs">
+      <div
+        class="tablist"
+        role="tablist"
+        aria-label={t('tabs.label')}
+        tabindex="-1"
+        onkeydown={onTabKeydown}
       >
-        <Power size={18} aria-hidden="true" />
-        <span class="tab-label visually-hidden">{t('app.quit')}</span>
-      </button>
-    {/if}
-  </div>
-
-  <main id="inhalt" tabindex="-1">
-    <Notice {app} />
-    <div id="panel" role="tabpanel" aria-labelledby="tab-{app.tab}">
-      {#if app.tab === 'favorites' || app.tab === 'recent'}
-        {#key app.tab}
-          <LibraryView {app} favorites={app.tab === 'favorites'} />
-        {/key}
-      {:else if app.tab === 'search'}
-        <SearchView {app} />
-      {:else if app.tab === 'eq'}
-        <EqualizerView {app} />
-      {:else}
-        <SettingsView {app} />
+        {#each tabs as tab (tab.id)}
+          {@const Icon = tab.icon}
+          <button
+            bind:this={tabButtons[tab.id]}
+            id="tab-{tab.id}"
+            class="tab"
+            class:icon-only={tab.iconOnly}
+            title={tab.iconOnly ? t(`tabs.${tab.id}`) : undefined}
+            role="tab"
+            aria-selected={app.tab === tab.id}
+            aria-controls="panel"
+            tabindex={app.tab === tab.id ? 0 : -1}
+            onclick={() => (app.tab = tab.id)}
+          >
+            <Icon size={18} aria-hidden="true" />
+            <span class="tab-label" class:visually-hidden={tab.iconOnly}>{t(`tabs.${tab.id}`)}</span
+            >
+          </button>
+        {/each}
+      </div>
+      {#if caps.form === 'tv'}
+        <button
+          bind:this={quitButton}
+          class="tab icon-only"
+          type="button"
+          onclick={quit}
+          onkeydown={onQuitKeydown}
+        >
+          <Power size={18} aria-hidden="true" />
+          <span class="tab-label visually-hidden">{t('app.quit')}</span>
+        </button>
       {/if}
     </div>
-  </main>
 
-  <UpdateBanner {app} />
+    <main id="inhalt" tabindex="-1">
+      <Notice {app} />
+      <div id="panel" role="tabpanel" aria-labelledby="tab-{app.tab}">
+        {#if app.tab === 'favorites' || app.tab === 'recent'}
+          {#key app.tab}
+            <LibraryView {app} favorites={app.tab === 'favorites'} />
+          {/key}
+        {:else if app.tab === 'search'}
+          <SearchView {app} />
+        {:else if app.tab === 'eq'}
+          <EqualizerView {app} />
+        {:else}
+          <SettingsView {app} />
+        {/if}
+      </div>
+    </main>
 
-  <p class="visually-hidden" role="status">{app.announcement}</p>
+    <UpdateBanner {app} />
+
+    <p class="visually-hidden" role="status">{app.announcement}</p>
+  </div>
 </div>
 
-{#if ambientView.visible}
-  <AmbientScreen {app} view={ambientView} />
+{#if stageView.visible}
+  <StageView {app} view={stageView} onclose={() => stage?.activity()} />
 {/if}
 
 <style>
+  /*
+   * The frame is the container the layout asks: from a content width of 760 px the sleeve is a
+   * card on the left and tabs plus list sit on the right; below that the sleeve is a band on top.
+   */
+  .frame {
+    height: 100%;
+    container: frame / inline-size;
+  }
+
   .shell {
     display: grid;
+    /* Never wider than the window: tabs and rows shrink (ellipsis) instead of pushing it out. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     height: 100%;
-    /* The player reaches under the status bar and takes the top inset itself. */
+    /* The sleeve reaches under the status bar and takes the top inset itself. */
     padding: 0 var(--inset-right) var(--inset-bottom) var(--inset-left);
   }
 
-  /* Under the ambient screen nothing is painted, focused or read out. */
+  /* Under the stage nothing is painted, focused or read out. */
   .shell.covered {
     visibility: hidden;
   }
 
+  @container frame (min-width: 760px) {
+    :global(:root:not([data-form='tv'])) .shell {
+      grid-template-columns: minmax(340px, 380px) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        'sleeve tabs'
+        'sleeve main'
+        'sleeve banner';
+      column-gap: var(--space-3);
+      padding: var(--space-3) calc(var(--space-3) + var(--inset-right))
+        calc(var(--space-3) + var(--inset-bottom)) calc(var(--space-3) + var(--inset-left));
+    }
+
+    :global(:root:not([data-form='tv'])) .shell > :global(.player) {
+      grid-area: sleeve;
+    }
+
+    :global(:root:not([data-form='tv'])) .tabs {
+      grid-area: tabs;
+    }
+
+    :global(:root:not([data-form='tv'])) main {
+      grid-area: main;
+    }
+
+    :global(:root:not([data-form='tv'])) .shell > :global(.update) {
+      grid-area: banner;
+    }
+  }
+
   /*
-   * TV (landscape, 10-foot): player on the left, tabs and list on the right, inside the
-   * overscan margins that many TVs cut off.
+   * TV (landscape, 10-foot): the sleeve as a band across the top (about 45 % of the height), then
+   * the tabs and the panel, inside the overscan margins that many TVs cut off. Independent of the
+   * container query above.
    */
   :global(:root[data-form='tv']) .shell {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    column-gap: var(--space-5);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     padding: var(--size-tv-overscan-y) var(--size-tv-overscan-x);
   }
 
-  :global(:root[data-form='tv']) .shell > :global(.player) {
-    grid-row: 1 / -1;
-    align-content: center;
-    border-radius: var(--radius-lg);
+  /* The panel needs the height: the tab row hugs the band. */
+  :global(:root[data-form='tv']) .tabs {
+    padding-block: var(--space-2) var(--space-1);
   }
 
+  /* Tabs as a row of pills; equalizer and settings sit at the end as icons. */
   .tabs {
     display: flex;
-    gap: 2px;
-    padding: var(--space-2) var(--space-2) 0;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-3) var(--space-2);
   }
 
   .tablist {
     display: flex;
     flex: 1;
-    gap: 2px;
+    align-items: center;
+    gap: var(--space-1);
     min-width: 0;
   }
 
@@ -490,27 +573,36 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-1);
-    flex: 1;
+    gap: var(--space-2);
+    flex: 0 1 auto;
     min-width: 0;
     min-height: 40px;
-    padding: 0 var(--space-1);
+    padding: 0 var(--space-4);
     border: 0;
-    border-bottom: 3px solid transparent;
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    border-radius: var(--radius-pill);
     background: none;
     color: var(--text-muted);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-md);
     font-weight: 600;
   }
 
   .tab.icon-only {
     flex: none;
-    width: 44px;
+    width: 40px;
+    padding: 0;
+  }
+
+  /* The first icon-only tab and the ones after it stand at the end of the row. */
+  .tab:not(.icon-only) + .tab.icon-only {
+    margin-inline-start: auto;
   }
 
   :global(:root:is([data-form='phone'], [data-form='tv'])) .tab {
     min-height: var(--size-touch);
+  }
+
+  :global(:root:is([data-form='phone'], [data-form='tv'])) .tab.icon-only {
+    width: var(--size-touch);
   }
 
   @media (hover: none) {
@@ -530,8 +622,18 @@
     background: var(--surface-2);
   }
 
+  /* TV: the list column is narrow and the type large; the names carry the tabs. */
+  :global(:root[data-form='tv']) .tab:not(.icon-only) {
+    padding: 0 var(--space-3);
+  }
+
+  :global(:root[data-form='tv']) .tab:not(.icon-only) :global(svg) {
+    display: none;
+  }
+
+  /* Selected: soft brand fill and brand text; the state is also in the fill, not only the colour. */
   .tab[aria-selected='true'] {
-    border-bottom-color: var(--brand);
+    background: var(--brand-soft);
     color: var(--brand);
   }
 
@@ -550,14 +652,42 @@
     outline: none;
   }
 
-  /* Narrow window: icons only, the name stays available to screen readers. */
-  @media (max-width: 379px) {
-    .tab-label {
+  /* A narrow frame has no room for the icons next to the names; they stay for the two icon tabs. */
+  @container frame (max-width: 459px) {
+    .tab:not(.icon-only) :global(svg) {
+      display: none;
+    }
+  }
+
+  /* A TV window this narrow is only a test or a split screen: icons only, as the names no longer fit. */
+  @container frame (max-width: 639px) {
+    :global(:root[data-form='tv']) .tab:not(.icon-only) {
+      width: var(--size-touch);
+      padding: 0;
+    }
+    :global(:root[data-form='tv']) .tab:not(.icon-only) :global(svg) {
+      display: block;
+    }
+    :global(:root[data-form='tv']) .tab:not(.icon-only) .tab-label {
       position: absolute;
       width: 1px;
       height: 1px;
       overflow: hidden;
       clip: rect(0 0 0 0);
+    }
+  }
+
+  /* Under 360 px the row gets tighter. */
+  @container frame (max-width: 359px) {
+    .tabs {
+      padding-inline: var(--space-2);
+    }
+    .tablist {
+      gap: 2px;
+    }
+    .tab:not(.icon-only) {
+      padding: 0 var(--space-3);
+      font-size: var(--font-size-sm);
     }
   }
 </style>

@@ -30,6 +30,8 @@ class FakeNative implements NativeMedia {
   }
   async setEq() {}
   async setSpectrum() {}
+  async setKeepAwake() {}
+  async setImmersive() {}
   async getState() {
     return this.state;
   }

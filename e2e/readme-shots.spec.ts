@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { test } from '@playwright/test';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
 import { open } from './helpers';
 
 /**
- * Screenshots and the banner for the README (English UI):
- * `SCREENS=1 sh scripts/e2e-docker.sh e2e/readme-shots.spec.ts` → docs/screenshots/.
+ * Screenshots and the banner for the README (English UI) → docs/screenshots/, and the images for
+ * the Amazon Appstore listing → dist/amazon/ (not committed):
+ * `SCREENS=1 sh scripts/e2e-docker.sh e2e/readme-shots.spec.ts`.
  */
 test.use({ locale: 'en-US' });
 
@@ -108,4 +109,261 @@ test('tv banner', async ({ browser }) => {
   await page.screenshot({
     path: 'src-tauri/gen/android/app/src/main/res/drawable-xhdpi/banner.png',
   });
+});
+
+/** Fictional titles for the song history, newest first, with the minutes before "now" they began. */
+const SAMPLE_SONGS = [
+  { title: 'Studio Muster – Morgenlicht', station: 'Testfunk Rock', id: 's2', ago: 4 },
+  { title: 'Kapelle Probe – Blaue Stunde', station: 'Testfunk Rock', id: 's2', ago: 9 },
+  { title: 'Duo Platzhalter – Nachtfahrt', station: 'Beispielwelle Pop', id: 's1', ago: 17 },
+  { title: 'Ensemble Demo – Sommerwind', station: 'Beispielwelle Pop', id: 's1', ago: 24 },
+  { title: 'Band Beispiel – Rückenwind', station: 'Klassik Muster', id: 's6', ago: 33 },
+  { title: 'Muster & Söhne – Alte Straße', station: 'Testfunk Rock', id: 's2', ago: 26 * 60 },
+  { title: 'Probe Quartett – Silberfaden', station: 'Klassik Muster', id: 's6', ago: 27 * 60 },
+];
+
+const NOW_PLAYING = 'Nordlicht Ensemble – Abendrot';
+
+/**
+ * Writes a song history and some liked songs and lets the sample station announce another title,
+ * then reloads (the stored data of a regular user).
+ */
+async function seedSongs(page: Page) {
+  await page.evaluate((songs) => {
+    localStorage.setItem('sysradio:fake-title', JSON.stringify('Nordlicht Ensemble – Abendrot'));
+    const now = Date.now();
+    const history = songs.map((s) => ({
+      title: s.title,
+      station: s.station,
+      heardAt: now - s.ago * 60_000,
+      stationId: s.id,
+      favicon: `sample-logos/${s.id}.png`,
+    }));
+    localStorage.setItem('sysradio:songHistory', JSON.stringify(history));
+    localStorage.setItem(
+      'sysradio:likedSongs',
+      JSON.stringify([history[1], history[4]].map((h) => ({ ...h }))),
+    );
+  }, SAMPLE_SONGS);
+  await page.reload();
+}
+
+const FAVORITES = ['s1', 's2', 's3', 's5', 's6', 's7', 's9'];
+const brandIcon = () =>
+  `data:image/svg+xml;base64,${readFileSync('brand/icon.svg').toString('base64')}`;
+const sampleLogo = (id: string) =>
+  `data:image/png;base64,${readFileSync(`public/sample-logos/${id}.png`).toString('base64')}`;
+const spectrum = (n: number) =>
+  Array.from(
+    { length: n },
+    (_, i) =>
+      `<span style="height:${30 + Math.round(70 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)))}%"></span>`,
+  ).join('');
+
+// The new look: the stage, the song history, a phone and the TV for the README.
+test('readme screenshots: stage, song history, phone and TV', async ({ page, context }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 400, height: 640 });
+  await page.clock.install({ time: new Date(2026, 11, 14, 21, 41) });
+  await open(page, ['s1', 's2', 's4', 's9', 's6'], { language: 'en' });
+  await seedSongs(page);
+  await page.getByRole('button', { name: 'Play Testfunk Rock' }).click();
+  await page.getByText(NOW_PLAYING).first().waitFor();
+  await page.getByRole('tab', { name: 'History' }).click();
+  await page.getByRole('button', { name: 'Song history', exact: true }).click();
+  await page.getByRole('list', { name: 'Song history' }).waitFor();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${dir}/song-history-dark.png` });
+
+  // The stage on a desktop window, opened from the player.
+  const stage = await context.newPage();
+  await stage.emulateMedia({ colorScheme: 'dark' });
+  await stage.setViewportSize({ width: 960, height: 540 });
+  await stage.clock.install({ time: new Date(2026, 11, 14, 21, 41) });
+  await open(stage, ['s1', 's2'], { language: 'en', lastStationId: 's2' });
+  await seedSongs(stage);
+  await stage.getByRole('button', { name: 'Play Testfunk Rock' }).click();
+  await stage.getByText(NOW_PLAYING).first().waitFor();
+  await stage.getByRole('button', { name: 'Open stage' }).click();
+  await stage.getByTestId('stage').waitFor();
+  await stage.waitForTimeout(2000);
+  await stage.screenshot({ path: `${dir}/stage-dark.png` });
+
+  // A phone.
+  const phone = await context.newPage();
+  await phone.emulateMedia({ colorScheme: 'dark' });
+  await phone.setViewportSize({ width: 412, height: 860 });
+  await open(phone, FAVORITES, { language: 'en' }, '/?simulate=phone');
+  await seedSongs(phone);
+  await phone.getByRole('button', { name: 'Play Testfunk Rock' }).click();
+  await phone.getByText(NOW_PLAYING).first().waitFor();
+  await phone.waitForTimeout(900);
+  await phone.screenshot({ path: `${dir}/phone-dark.png` });
+
+  // The TV at the size of its CSS viewport.
+  const tv = await context.newPage();
+  await tv.emulateMedia({ colorScheme: 'dark' });
+  await tv.setViewportSize({ width: 960, height: 540 });
+  await open(tv, FAVORITES, { language: 'en', lastStationId: 's2' }, '/?simulate=tv');
+  await seedSongs(tv);
+  await tv.keyboard.press('Enter');
+  await tv.getByText(NOW_PLAYING).first().waitFor();
+  await tv.waitForTimeout(900);
+  await tv.screenshot({ path: `${dir}/tv-dark.png` });
+});
+
+/** Safe areas of the Amazon images, centred (the Appstore crops and overlays outside them). */
+function safeArea(width: number, height: number, safeW: number, safeH: number) {
+  return {
+    left: (width - safeW) / 2,
+    top: (height - safeH) / 2,
+    right: (width + safeW) / 2,
+    bottom: (height + safeH) / 2,
+  };
+}
+
+// Images for the Amazon Appstore listing → dist/amazon/ (not committed). The screenshots are
+// the TV UI at 960 × 540 CSS pixels rendered at device scale 2, so the TV font scale matches the
+// real device at 1920 × 1080.
+test('amazon listing images', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const out = 'dist/amazon';
+  mkdirSync(out, { recursive: true });
+  const base = { baseURL: 'http://localhost:4173', locale: 'en-DE', colorScheme: 'dark' } as const; // English, with Germany as the region
+
+  // Launcher artwork: the world of the TV banner (gradient, faint spectrum, icon and name).
+  const art = await browser.newContext({ ...base, viewport: { width: 1280, height: 720 } });
+  const icon = await art.newPage();
+  await icon.setContent(`<!doctype html><html><head><style>
+    * { box-sizing: border-box; margin: 0; }
+    body { width: 1280px; height: 720px; overflow: hidden; font-family: system-ui, "Segoe UI", sans-serif; color: #fff;
+      background: radial-gradient(circle at 85% 10%, #6d5cf0 0%, transparent 55%), linear-gradient(135deg, #120b3d 0%, #2a1d8f 55%, #4a36cc 100%); }
+    .bars { position: absolute; inset: auto 0 0 0; height: 190px; display: flex; align-items: flex-end; gap: 14px; padding: 0 30px; opacity: .3; }
+    .bars span { flex: 1; border-radius: 8px 8px 0 0; background: linear-gradient(to top, #67e8f9, #c4b5fd); }
+    .motif { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 30px; }
+    .brand { display: flex; align-items: center; gap: 36px; }
+    .brand img { width: 192px; height: 192px; }
+    h1 { font-size: 138px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+    p { font-size: 40px; font-weight: 600; color: #d6d0ff; }
+  </style></head><body>
+    <div class="bars">${spectrum(48)}</div>
+    <div class="motif"><div class="brand"><img src="${brandIcon()}" alt=""><h1>SysRadio</h1></div>
+      <p>Internet radio for your TV</p></div>
+  </body></html>`);
+  await icon.waitForTimeout(200);
+  const box = (await icon.locator('.motif').boundingBox())!;
+  const safe = safeArea(1280, 720, 882, 448);
+  expect(box.x).toBeGreaterThanOrEqual(safe.left);
+  expect(box.y).toBeGreaterThanOrEqual(safe.top);
+  expect(box.x + box.width).toBeLessThanOrEqual(safe.right);
+  expect(box.y + box.height).toBeLessThanOrEqual(safe.bottom);
+  await icon.screenshot({ path: `${out}/icon-1280x720.png` });
+
+  // Background: a calm row of sleeves (cover tiles), larger in the middle, inside 1214 × 830.
+  const bg = await art.newPage();
+  await bg.setViewportSize({ width: 1920, height: 1080 });
+  const tiles = [
+    { id: 's6', size: 180, opacity: 0.5 },
+    { id: 's1', size: 220, opacity: 0.75 },
+    { id: 's2', size: 280, opacity: 1 },
+    { id: 's7', size: 220, opacity: 0.75 },
+    { id: 's9', size: 180, opacity: 0.5 },
+  ];
+  await bg.setContent(`<!doctype html><html><head><style>
+    * { box-sizing: border-box; margin: 0; }
+    body { width: 1920px; height: 1080px; overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #3a2aa8 0%, transparent 60%), linear-gradient(160deg, #120b3d 0%, #1e1568 60%, #2a1d8f 100%); }
+    .bars { position: absolute; inset: auto 0 0 0; height: 230px; display: flex; align-items: flex-end; gap: 16px; padding: 0 40px; opacity: .16; }
+    .bars span { flex: 1; border-radius: 8px 8px 0 0; background: linear-gradient(to top, #67e8f9, #c4b5fd); }
+    .row { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 32px; }
+    .row img { border-radius: 26px; display: block; background: #0e0e12; image-rendering: pixelated; }
+  </style></head><body>
+    <div class="bars">${spectrum(60)}</div>
+    <div class="row">${tiles.map((t) => `<img src="${sampleLogo(t.id)}" width="${t.size}" height="${t.size}" style="opacity:${t.opacity}" alt="">`).join('')}</div>
+  </body></html>`);
+  await bg.waitForTimeout(300);
+  const rowBox = (await bg.locator('.row').boundingBox())!;
+  const bgSafe = safeArea(1920, 1080, 1214, 830);
+  expect(rowBox.x).toBeGreaterThanOrEqual(bgSafe.left);
+  expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(bgSafe.right);
+  expect(rowBox.y).toBeGreaterThanOrEqual(bgSafe.top);
+  expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(bgSafe.bottom);
+  await bg.screenshot({ path: `${out}/background-1920x1080.png` });
+  await art.close();
+
+  // Store icons: the brand square filled to the edge, nothing transparent.
+  for (const size of [114, 512]) {
+    const ctx = await browser.newContext({ viewport: { width: size, height: size } });
+    const page = await ctx.newPage();
+    const svg = readFileSync('brand/icon.svg')
+      .toString()
+      .replace('viewBox="0 0 1024 1024"', 'viewBox="32 32 960 960"');
+    await page.setContent(
+      `<!doctype html><body style="margin:0;background:#4a36cc"><img src="data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}" width="${size}" height="${size}" style="display:block" alt="">`,
+    );
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: `${out}/icon-${size}.png` });
+    await ctx.close();
+  }
+
+  // The TV screenshots.
+  const ctx = await browser.newContext({
+    ...base,
+    viewport: { width: 960, height: 540 },
+    deviceScaleFactor: 2,
+  });
+  const tv = await ctx.newPage();
+  await tv.clock.install({ time: new Date(2026, 11, 14, 21, 36) });
+  await open(tv, FAVORITES, { language: 'en', lastStationId: 's2' }, '/?simulate=store');
+  await seedSongs(tv);
+  const shot = (n: number) => tv.screenshot({ path: `${out}/screenshot-${n}-1920x1080.png` });
+
+  // 1. The band with the cover shelf.
+  await expect(tv.locator(':focus')).toHaveAttribute('aria-label', 'Play');
+  await tv.keyboard.press('Enter');
+  await tv.getByText(NOW_PLAYING).first().waitFor();
+  await tv.waitForTimeout(1200);
+  await shot(1);
+  // 2. Search.
+  await tv.getByRole('tab', { name: 'Search' }).click();
+  await tv.mouse.move(1, 1);
+  await tv.waitForTimeout(1500);
+  // The D-pad walks down to the first result, which scrolls the filters out of the way.
+  for (let i = 0; i < 12; i++) {
+    if ((await tv.locator(':focus').getAttribute('aria-label'))?.startsWith('Play Beispielwelle'))
+      break;
+    await tv.keyboard.press('ArrowDown');
+  }
+  await tv.waitForTimeout(600);
+  await shot(2);
+  // 3. Song history, one row focused.
+  await tv.getByRole('tab', { name: 'History' }).click();
+  await tv.getByRole('button', { name: 'Song history', exact: true }).click();
+  await tv.getByRole('list', { name: 'Song history' }).waitFor();
+  // The remote's way: the mouse is away, the D-pad moves the focus to the first row.
+  await tv.mouse.move(1, 1);
+  for (let i = 0; i < 6; i++) {
+    if ((await tv.locator(':focus').getAttribute('aria-label'))?.startsWith('Play: Nordlicht'))
+      break;
+    await tv.keyboard.press('ArrowDown');
+  }
+  await tv.waitForTimeout(600);
+  await shot(3);
+  // 4. Settings.
+  await tv.getByRole('tab', { name: 'Settings' }).click();
+  await tv.evaluate(() =>
+    document.querySelectorAll('*').forEach((el) => {
+      if (el.scrollTop > 0) el.scrollTop = 0;
+    }),
+  );
+  await tv.mouse.move(1, 1);
+  await tv.waitForTimeout(600);
+  await shot(4);
+  // 5. The stage, after the idle time.
+  await tv.getByRole('tab', { name: 'Favorites' }).click();
+  await tv.clock.fastForward('05:10');
+  await tv.getByTestId('stage').waitFor();
+  await tv.waitForTimeout(2500);
+  await shot(5);
+  await ctx.close();
 });

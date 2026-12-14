@@ -50,17 +50,51 @@ describe('AmbientController', () => {
     expect(views).toEqual([]);
   });
 
-  it('never shows while nothing plays, and goes away when playback stops', () => {
+  it('never shows by itself while nothing plays; a shown view stays when playback stops', () => {
     const ambient = make();
     vi.advanceTimersByTime(AMBIENT_IDLE_MS * 2);
     expect(ambient.view.visible).toBe(false);
     ambient.setPlaying(true);
     vi.advanceTimersByTime(AMBIENT_IDLE_MS);
     expect(ambient.view.visible).toBe(true);
+    // The stage then shows the clock and "stopped" instead of vanishing.
     ambient.setPlaying(false);
-    expect(ambient.view.visible).toBe(false);
+    expect(ambient.view.visible).toBe(true);
+    ambient.activity();
     vi.advanceTimersByTime(AMBIENT_IDLE_MS * 2);
     expect(ambient.view.visible).toBe(false);
+  });
+
+  it('stopping playback before the idle time ends it', () => {
+    const ambient = make();
+    ambient.setPlaying(true);
+    vi.advanceTimersByTime(AMBIENT_IDLE_MS - 1000);
+    ambient.setPlaying(false);
+    vi.advanceTimersByTime(AMBIENT_IDLE_MS * 2);
+    expect(ambient.view.visible).toBe(false);
+  });
+
+  it('open() shows at once on any device, playing or not, and keeps hopping', () => {
+    const ambient = make(false);
+    ambient.open();
+    expect(ambient.view.visible).toBe(true);
+    const first = ambient.view.position;
+    vi.advanceTimersByTime(AMBIENT_HOP_MS + AMBIENT_FADE_MS);
+    expect(ambient.view.position).not.toBe(first);
+    expect(ambient.activity()).toBe(true);
+    expect(ambient.view.visible).toBe(false);
+    expect(ambient.recentlyDismissed()).toBe(true);
+  });
+
+  it('close() hides without the guard and starts a new idle period while playing', () => {
+    const ambient = make();
+    ambient.setPlaying(true);
+    ambient.open();
+    ambient.close();
+    expect(ambient.view.visible).toBe(false);
+    expect(ambient.recentlyDismissed()).toBe(false);
+    vi.advanceTimersByTime(AMBIENT_IDLE_MS);
+    expect(ambient.view.visible).toBe(true);
   });
 
   it('counts the idle time from the last input', () => {

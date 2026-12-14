@@ -1,3 +1,5 @@
+import type { LogoPalette } from './logo-palette';
+
 /** A station as delivered by the Rust side (radio-browser.info, camelCase) or added by hand. */
 export interface Station {
   id: string;
@@ -154,6 +156,8 @@ export interface LibraryData {
 /** What the main window tells the floating player. */
 export interface PlayerSnapshot {
   station: { name: string; logo: string } | null;
+  /** Colours read from the station logo (sleeve hue, cover plate); null for the neutral sleeve. */
+  palette: LogoPalette | null;
   status: 'idle' | 'connecting' | 'playing' | 'reconnecting' | 'error';
   title: string;
   volume: number;

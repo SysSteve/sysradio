@@ -90,6 +90,23 @@ derived from the operating system, the bundle type, Wayland and whether the devi
 interface shows only what is there instead of asking for the platform. In the browser,
 `?simulate=phone|tv|wayland|notify` switches to the other sets.
 
+## Player colors and stage
+
+The player takes its colors from the station's logo. `logo-color.ts` picks a hue from the
+logo's pixels, `sleeve.ts` turns that hue into a light, a dark and a stage palette, and
+`sleeve-state.svelte.ts` applies them as CSS variables; without a usable logo the neutral
+tokens from `brand/tokens.json` apply. The palettes are derived by formula, and
+`sleeve.test.ts` checks their contrast for every hue.
+
+The stage (`StageView.svelte`) is a full-screen dialog with a clock and a mirrored wave drawn
+on a canvas. `AppState.openStage()` and `closeStage()` own the full screen and the request to
+keep the display on; the view never touches either. `wantsWake()` in `stage.ts` keeps the
+display on only while the stage is open in full screen, a station plays and the window is
+visible. The request goes to `awake.rs` on the desktop (Windows `SetThreadExecutionState`, a
+macOS IOKit power assertion, nothing on Linux) and to the media plugin on Android
+(`FLAG_KEEP_SCREEN_ON`) and iOS (`isIdleTimerDisabled`). On TV the stage also opens after five
+minutes without input (`ambient.ts`).
+
 ## Windows
 
 - `main`: the player; it also plays the audio.
@@ -105,8 +122,10 @@ Tauri store `sysradio.json` in the app data folder:
 
 - `settings`: volume, language, window options, equalizer, shortcuts, update preference
 - `library`: favorites (in display order) and history (up to 25)
+- `songHistory`: the last 100 titles with station name, directory ID, logo address and time
+- `likedSongs`: songs kept with the heart, independent of the history
 
-Stored data is validated on load (`restoreSettings`, `restoreLibrary`). On Android this file,
+Stored data is validated on load (`restoreSettings`, `restoreLibrary`, `restoreSongs`). On Android this file,
 and only this file, is part of Android's Auto Backup and device transfer (backup rules in
 `src-tauri/gen/android/app/src/main/res/xml/`). It survives an app update only if the new APK
 carries the same signature.
@@ -135,8 +154,9 @@ administrator rights or asking Android for permission to install apps was left o
   networking without opening App Transport Security further. Release builds are not debuggable.
 - The Xcode project never contains a team ID and the Android signing key is not in the
   repository; a unit test and `.gitignore` guard that.
-- Content security policy in `tauri.conf.json`; Tauri permissions in
-  `src-tauri/capabilities/default.json`.
+- Content security policy in `tauri.conf.json`; Tauri permissions in `src-tauri/capabilities/`:
+  `default.json` and `mobile.json`/`desktop.json` for all windows, `song-search.json` (opener links
+  to the three search sites) and `desktop-main.json` (fullscreen) only for the main window.
 - TLS through rustls with the operating system's certificate store.
 
 ## Checks

@@ -72,6 +72,9 @@ pub fn on_title(event: &TitleEvent) {
     }
 }
 
+/// Nothing to do: the wake request of the stage lives in the media plugin on mobile.
+pub fn on_page_load(_webview: &tauri::Webview, _started: bool) {}
+
 pub fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
     // iOS: `applicationWillEnterForeground`.
     if matches!(event, WindowEvent::Resumed) {
@@ -176,6 +179,11 @@ pub fn hide_window() {}
 
 #[tauri::command]
 pub fn show_current_window() {}
+
+/// The stage's wake lock goes through the media plugin on mobile (`set_keep_awake` there).
+#[tauri::command]
+#[allow(unused_variables)]
+pub fn set_keep_awake(on: bool) {}
 
 /// The tray payload is only meaningful on the desktop; it is accepted and ignored here.
 #[tauri::command]

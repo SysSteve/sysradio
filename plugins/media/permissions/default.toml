@@ -10,6 +10,8 @@ permissions = [
   "allow-set-sleep-timer",
   "allow-set-eq",
   "allow-set-spectrum",
+  "allow-set-keep-awake",
+  "allow-set-immersive",
   "allow-get-state",
   "allow-device-info",
   "allow-move-to-back",

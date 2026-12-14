@@ -43,7 +43,7 @@
       sway: 0.006 + random() * 0.012,
       alpha: 0.25 + random() * 0.3,
     }));
-    const color = getComputedStyle(el).getPropertyValue('--on-hero').trim() || '#ffffff';
+    const color = getComputedStyle(el).getPropertyValue('--on-sleeve').trim() || '#ffffff';
     let frame = 0;
     let last = 0;
 

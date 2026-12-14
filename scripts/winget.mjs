@@ -274,30 +274,28 @@ export async function submit(
     return;
   }
 
-  const master = await apiOk(f, `/repos/${UPSTREAM}/git/ref/heads/master`, { token: readToken });
-  const baseCommit = await apiOk(f, `/repos/${UPSTREAM}/git/commits/${master.object.sha}`, {
-    token: readToken,
-  });
   const fork = `/repos/${forkOwner}/winget-pkgs`;
-  const treeBody = {
-    base_tree: baseCommit.tree.sha,
-    tree: Object.entries(files).map(([file, content]) => ({
-      path: `${MANIFEST_DIR}/${version}/${file}`,
-      mode: '100644',
-      type: 'blob',
-      content,
-    })),
-  };
-  let tree = await api(f, `${fork}/git/trees`, { method: 'POST', body: treeBody, token });
-  if (tree.status === 422) {
-    // The fork does not have the upstream objects yet: sync it once and retry.
-    await apiOk(f, `${fork}/merge-upstream`, { method: 'POST', body: { branch: 'master' }, token });
-    tree = await api(f, `${fork}/git/trees`, { method: 'POST', body: treeBody, token });
-  }
-  if (!tree.ok) throw new Error(`POST ${fork}/git/trees failed: ${tree.status}`);
+  // Best-effort sync; the branch is built on the fork's own master either way. Basing it on
+  // upstream would need the `workflow` scope whenever workflow files changed in between.
+  await api(f, `${fork}/merge-upstream`, { method: 'POST', body: { branch: 'master' }, token });
+  const forkMaster = await apiOk(f, `${fork}/git/ref/heads/master`, { token });
+  const baseCommit = await apiOk(f, `${fork}/git/commits/${forkMaster.object.sha}`, { token });
+  const tree = await apiOk(f, `${fork}/git/trees`, {
+    method: 'POST',
+    body: {
+      base_tree: baseCommit.tree.sha,
+      tree: Object.entries(files).map(([file, content]) => ({
+        path: `${MANIFEST_DIR}/${version}/${file}`,
+        mode: '100644',
+        type: 'blob',
+        content,
+      })),
+    },
+    token,
+  });
   const commit = await apiOk(f, `${fork}/git/commits`, {
     method: 'POST',
-    body: { message: title, tree: tree.data.sha, parents: [master.object.sha] },
+    body: { message: title, tree: tree.sha, parents: [forkMaster.object.sha] },
     token,
   });
   const created = await api(f, `${fork}/git/refs`, {
