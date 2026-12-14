@@ -26,8 +26,16 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check && pnpm typecheck && pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm build && pnpm exec playwright test
+      - run: pnpm build
+      # Browser tests in the same image as scripts/e2e-docker.sh: the app uses the system font,
+      # and the runner's default font is wider than the image's, which changes where layouts
+      # wrap. The image tag follows @playwright/test in package.json.
+      - name: Browser tests (Playwright image)
+        run: |
+          VERSION=$(node -p "require('@playwright/test/package.json').version")
+          docker run --rm --init --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=1 \
+            -v "$PWD:/work" -w /work "mcr.microsoft.com/playwright:v$VERSION-noble" \
+            npx playwright test
 
   rust:
     runs-on: ubuntu-24.04
