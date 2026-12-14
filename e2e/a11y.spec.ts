@@ -329,6 +329,21 @@ const VIEWS: {
     },
   },
   {
+    name: 'tv: stage favorites',
+    favorites: ['s1', 's2', 's4', 's7'],
+    path: '/?simulate=tv',
+    viewport: { width: 960, height: 540 },
+    narrow: false,
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Bühne öffnen' }).click();
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('dialog').getByRole('list', { name: 'Favoriten' })).toBeVisible();
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.getByRole('button', { name: /Electro Sample/ })).toBeFocused();
+      await page.waitForTimeout(500);
+    },
+  },
+  {
     name: 'stage, playing (desktop)',
     favorites: ['s1'],
     viewport: { width: 1100, height: 700 },

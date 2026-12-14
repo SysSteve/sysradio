@@ -37,6 +37,11 @@ export const fr: Messages = {
   'stage.label': 'Scène',
   'stage.stopped': 'Arrêté',
   'stage.close': 'Fermer la scène',
+  'stage.choose': 'OK pour écouter · ↑ Fermer',
+  'stage.visual': 'Vue',
+  'stage.wave': 'Onde',
+  'stage.ribbon': 'Ruban',
+  'stage.pulse': 'Pulsation',
 
   'sleep.label': 'Minuterie de mise en veille',
   'sleep.shortLabel': 'Veille',
