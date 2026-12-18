@@ -1,6 +1,7 @@
 # Opens the winget-pkgs pull request for a published release (scripts/winget.mjs --submit).
 # - Release published (not a pre-release): runs automatically.
 # - Manually ("Run workflow", version like 1.1.2): re-runs it, e.g. after a failure.
+# - Until the repository variable WINGET_FORK_OWNER is set, release runs are skipped (no bot account yet).
 # The script skips when our own open PR with the same title or the version upstream already exists;
 # it fails when someone else opened a PR with that title.
 name: winget
@@ -23,7 +24,7 @@ concurrency:
 
 jobs:
   submit:
-    if: github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false
+    if: github.event_name == 'workflow_dispatch' || (github.event.release.prerelease == false && vars.WINGET_FORK_OWNER != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: winget
