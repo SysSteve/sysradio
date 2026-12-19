@@ -169,6 +169,13 @@
     gap: 4px;
   }
 
+  /* Keep the stage button on the same row with long labels on small TV viewports. */
+  @container sleeve (max-width: 920px) {
+    :global(:root[data-form='tv']) .pills :global(.pill) {
+      padding-inline: var(--space-1);
+    }
+  }
+
   /* A sleeve too narrow for one row of seven pills plus the main pill's text: transport on top, the rest below. */
   @container sleeve (max-width: 383px) {
     .pills {

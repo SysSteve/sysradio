@@ -375,11 +375,9 @@ test.describe('tv', () => {
       expect(seen.size).toBeGreaterThan(3);
     });
 
-    test('tv: a key closes the stage and does nothing else; the focus returns', async ({
-      page,
-    }) => {
+    test('tv: OK, Up or Back closes the stage without acting on the player', async ({ page }) => {
       await playOnTv(page);
-      for (const key of ['Enter', 'Escape', 'ArrowRight']) {
+      for (const key of ['Enter', 'Escape', 'ArrowUp']) {
         await page.clock.fastForward('05:01');
         await expect(stage(page)).toBeVisible();
         await page.keyboard.press(key);
@@ -399,8 +397,84 @@ test.describe('tv', () => {
       await page.clock.fastForward('05:01');
       await expect(stage(page)).toBeVisible();
       await page.keyboard.press('ArrowDown');
+      await expect(stage(page).getByRole('list')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(stage(page).getByRole('list')).toHaveCount(0);
+      await expect(stage(page)).toBeVisible();
+      await page.keyboard.press('Escape');
       await expect(stage(page)).toHaveCount(0);
       await expect(page.getByRole('tab', { name: 'Einstellungen' })).toBeFocused();
+    });
+
+    test('tv: browsing keeps the current stream until OK, then stays on stage', async ({
+      page,
+    }) => {
+      await playOnTv(page);
+      await page.clock.fastForward('05:01');
+      const dialog = stage(page);
+      const shelf = dialog.getByRole('list', { name: 'Favoriten' });
+      const pop = shelf.getByRole('button', { name: 'Beispielwelle Pop abspielen' });
+      const rock = shelf.getByRole('button', { name: 'Testfunk Rock abspielen' });
+      await page.keyboard.press('ArrowDown');
+      await expect(rock).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(pop).toBeFocused();
+      await expect(rock).toHaveAttribute('aria-current', 'true');
+      await page.keyboard.press('Enter');
+      await expect(shelf).toHaveCount(0);
+      await expect(dialog.getByText('Beispielwelle Pop', { exact: true })).toBeVisible();
+      await expect(dialog.getByText('Live')).toBeVisible();
+      await page.keyboard.press('ArrowDown');
+      await expect(pop).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(rock).toBeFocused();
+      await page.clock.fastForward('00:11');
+      await expect(shelf).toHaveCount(0);
+      await expect(dialog.getByText('Beispielwelle Pop', { exact: true })).toBeVisible();
+    });
+
+    test('tv: switch visualizations in both directions and cancel the shelf with Up', async ({
+      page,
+    }) => {
+      await playOnTv(page);
+      await page.clock.fastForward('05:01');
+      const dialog = stage(page);
+      await page.keyboard.press('ArrowLeft');
+      await expect(dialog.getByText(/Ansicht · Puls/)).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+      await expect(dialog.getByText(/Ansicht · Welle/)).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+      await expect(dialog.getByText(/Ansicht · Band/)).toBeVisible();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowUp');
+      await expect(dialog.getByRole('list')).toHaveCount(0);
+      await expect(dialog.getByText('Testfunk Rock', { exact: true })).toBeVisible();
+    });
+
+    test('tv: reduced motion keeps the shelf and station switch still', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await playOnTv(page);
+      await page.clock.fastForward('05:01');
+      const dialog = stage(page);
+      const animations = () => dialog.evaluate((el) => el.getAnimations({ subtree: true }).length);
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowRight');
+      await expect(
+        dialog.getByRole('button', { name: 'Beispielwelle Pop abspielen' }),
+      ).toBeFocused();
+      expect(await animations()).toBe(0);
+      await page.keyboard.press('Enter');
+      await expect(dialog.getByText('Beispielwelle Pop', { exact: true })).toBeVisible();
+      expect(await animations()).toBe(0);
+    });
+
+    test('tv: a manually opened stage handles an empty library', async ({ page }) => {
+      await open(page, [], {}, '/?simulate=tv');
+      await page.getByRole('button', { name: 'Bühne öffnen' }).click();
+      await page.keyboard.press('ArrowDown');
+      await expect(stage(page).getByText('Noch keine Favoriten.')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(stage(page)).toHaveCount(0);
     });
 
     test('tv: no stage without playback, and none after stopping', async ({ page }) => {

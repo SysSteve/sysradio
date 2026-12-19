@@ -4,8 +4,8 @@
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Trash from '@lucide/svelte/icons/trash-2';
-  import { tick, untrack } from 'svelte';
-  import type { LogoPalette } from '../lib/logo-palette';
+  import { tick } from 'svelte';
+  import { coverPalettes } from '../lib/cover-palettes.svelte';
   import type { AppState } from '../lib/app.svelte';
   import { isCustom } from '../lib/library';
   import { focusAfterRemove, isActionKey, LONG_PRESS_MS } from '../lib/shelf';
@@ -33,28 +33,10 @@
   const t = $derived(app.t);
   const currentId = $derived(app.player.active ? app.player.station?.id : undefined);
 
-  /**
-   * Logo palettes (edge colour, original size) per station: the plate takes the logo's edge, light
-   * plates are dimmed in the dark scheme, pixel logos stay crisp. Read one after the other, so the
-   * TV is not hit by many canvas reads at once; the cache keeps them for the sleeve as well.
-   */
-  let palettes = $state<Record<string, LogoPalette | null>>({});
-  $effect(() => {
-    const todo = stations
-      .filter((s) => s.favicon)
-      .map((s) => ({ id: s.id, url: app.platform.logoUrl(s.favicon) }))
-      .filter((x) => x.url);
-    let stopped = false;
-    void (async () => {
-      for (const { id, url } of todo) {
-        if (untrack(() => id in palettes)) continue;
-        const palette = await app.palettes.get(url);
-        if (stopped) return;
-        palettes[id] = palette;
-      }
-    })();
-    return () => (stopped = true);
-  });
+  const palettes = coverPalettes(
+    () => app,
+    () => stations,
+  );
 
   /** The tile whose action bar is open. */
   let actingId = $state<string | null>(null);
@@ -221,7 +203,7 @@
           <Cover
             favicon={station.favicon}
             logoUrl={app.platform.logoUrl}
-            palette={palettes[station.id] ?? null}
+            palette={palettes[station.favicon] ?? null}
             size="100%"
           />
           {#if current}

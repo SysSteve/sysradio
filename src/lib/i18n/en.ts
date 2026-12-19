@@ -34,6 +34,11 @@ export const en: Messages = {
   'stage.label': 'Stage',
   'stage.stopped': 'Stopped',
   'stage.close': 'Close stage',
+  'stage.choose': 'OK to play · ↑ Close',
+  'stage.visual': 'View',
+  'stage.wave': 'Wave',
+  'stage.ribbon': 'Ribbon',
+  'stage.pulse': 'Pulse',
 
   'sleep.label': 'Sleep timer',
   'sleep.shortLabel': 'Sleep',

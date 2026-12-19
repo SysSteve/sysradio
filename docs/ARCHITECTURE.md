@@ -105,7 +105,10 @@ display on only while the stage is open in full screen, a station plays and the 
 visible. The request goes to `awake.rs` on the desktop (Windows `SetThreadExecutionState`, a
 macOS IOKit power assertion, nothing on Linux) and to the media plugin on Android
 (`FLAG_KEEP_SCREEN_ON`) and iOS (`isIdleTimerDisabled`). On TV the stage also opens after five
-minutes without input (`ambient.ts`).
+minutes without input (`ambient.ts`). The TV stage handles remote controls before the usual
+dismissal logic. `StageShelf.svelte` browses the same favorites as the main player and only
+tunes in on confirmation. The shelf pauses the canvas loop while it covers the visualization.
+All three views share the same spectrum, with a quiet fallback when samples are unavailable.
 
 ## Windows
 

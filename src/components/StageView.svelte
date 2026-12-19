@@ -1,16 +1,20 @@
 <script lang="ts">
-  import type { AmbientView } from '../lib/ambient';
+  import { onMount, tick } from 'svelte';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import { AMBIENT_GUARD_MS, type AmbientView } from '../lib/ambient';
   import type { AppState } from '../lib/app.svelte';
   import { stationMeta } from '../lib/library';
   import { toLevels } from '../lib/spectrum';
+  import type { Station } from '../lib/types';
   import Cover from './Cover.svelte';
   import StageClock from './StageClock.svelte';
+  import StageShelf from './StageShelf.svelte';
   import StageWave from './StageWave.svelte';
 
   /**
    * The stage: a full-screen, dark, dim view with cover, title, station, the studio clock and a
    * mirrored wave. Opened by the stage pill (everywhere) and, on a TV, after a rest period. The
-   * App's input handling closes it (any key, click, Back) and moves the blocks (`view.position`)
+   * App's input handling closes it after the TV controls have had their turn. It moves the blocks
    * once a minute, so nothing bright stays in one place.
    */
   let { app, view, onclose }: { app: AppState; view: AmbientView; onclose: () => void } = $props();
@@ -18,6 +22,106 @@
   const t = $derived(app.t);
   const player = $derived(app.player);
   const caps = $derived(app.platform.capabilities);
+  const tv = $derived(caps.form === 'tv');
+  const favorites = $derived(app.library.favorites);
+  let shelf = $state<ReturnType<typeof StageShelf>>();
+  let browsing = $state(false);
+  let closeButton: HTMLButtonElement;
+  let artwork: HTMLDivElement;
+  let aura = $state<HTMLDivElement>();
+  let hint = $state(false);
+  let hintTimer: ReturnType<typeof setTimeout>;
+  const modes = ['wave', 'ribbon', 'pulse'] as const;
+  let mode = $state(0);
+  const modeName = $derived(t(`stage.${modes[mode]!}` as const));
+  let flight: Animation | undefined;
+  let lastBack = -Infinity;
+  let lastSource: 'key' | 'native' | undefined;
+
+  function showHint() {
+    hint = true;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => (hint = false), 8000);
+  }
+
+  onMount(() => {
+    if (!tv) return;
+    showHint();
+    return () => {
+      clearTimeout(hintTimer);
+      flight?.cancel();
+    };
+  });
+
+  $effect(() => {
+    if (prefersReducedMotion.current) flight?.cancel();
+  });
+
+  function closeShelf() {
+    browsing = false;
+    closeButton.focus({ preventScroll: true });
+  }
+
+  // Android may report the same Back press as both a key and a native event.
+  export function back(source: 'native' | 'key') {
+    if (!browsing) return lastSource !== source && Date.now() - lastBack < AMBIENT_GUARD_MS;
+    lastSource = source;
+    lastBack = Date.now();
+    closeShelf();
+    return true;
+  }
+
+  export function handleRemote(event: KeyboardEvent) {
+    const key = event.key;
+    const direction = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
+    if (event.repeat && !direction) return true;
+    if (key === 'Escape' || key === 'Backspace' || key === 'GoBack') return back('key');
+    if (browsing) {
+      if (direction) shelf?.move(direction);
+      else if (key === 'Tab') shelf?.move(event.shiftKey ? -1 : 1);
+      else if (key === 'Enter' || key === ' ') shelf?.confirm();
+      else if (key === 'ArrowUp') closeShelf();
+      else if (key !== 'ArrowDown') return false;
+      return true;
+    }
+    if (key === 'ArrowDown') {
+      if (favorites.length) {
+        hint = false;
+        browsing = true;
+      } else showHint();
+      return true;
+    }
+    if (direction && app.settings.visualizer) {
+      if (!event.repeat) {
+        mode = (mode + direction + modes.length) % modes.length;
+        showHint();
+      }
+      return true;
+    }
+    return false;
+  }
+
+  async function pick(next: Station, origin: DOMRect) {
+    closeShelf();
+    if (player.active && station?.id === next.id) return;
+    player.play(next);
+    if (prefersReducedMotion.current) return;
+    flight?.cancel();
+    // Measure after the new headline has laid out. Only the artwork travels, never the text.
+    await tick();
+    if (!artwork?.isConnected || prefersReducedMotion.current) return;
+    const target = artwork.getBoundingClientRect();
+    if (!target.width) return;
+    flight = artwork.animate(
+      [
+        {
+          transform: `translate(${origin.x - target.x}px, ${origin.y - target.y}px) scale(${origin.width / target.width})`,
+        },
+        { transform: 'none' },
+      ],
+      { duration: 520, easing: 'cubic-bezier(.18,.8,.24,1)' },
+    );
+  }
   const station = $derived(player.station);
   const playing = $derived(player.status === 'playing');
   const showTitle = $derived(playing && player.title !== '');
@@ -67,8 +171,12 @@
   data-testid="stage"
   oncancel={(e) => e.preventDefault()}
 >
-  <!-- The way out for assistive technology; anyone else closes with any key or a tap. -->
-  <button class="visually-hidden" type="button" aria-label={t('stage.close')} onclick={onclose}
+  <button
+    bind:this={closeButton}
+    class="visually-hidden"
+    type="button"
+    aria-label={t('stage.close')}
+    onclick={onclose}
   ></button>
 
   <div class="field">
@@ -79,7 +187,8 @@
         style:--x={view.position.x}
         style:--y={view.position.y}
       >
-        <div class="cover">
+        <div class="cover" bind:this={artwork}>
+          {#if tv}<div class="aura" aria-hidden="true" bind:this={aura}></div>{/if}
           <Cover
             favicon={station?.favicon}
             logoUrl={app.platform.logoUrl}
@@ -89,7 +198,9 @@
           />
         </div>
         <div class="text">
-          <p class="headline">{headline}</p>
+          {#key headline}
+            <p class="headline">{headline}</p>
+          {/key}
           <p class="meta">
             {#if showTitle && station}<span class="station">{station.name}</span>{/if}
             {#if playing}
@@ -112,14 +223,37 @@
     </div>
   </div>
 
-  <div class="wave">
-    <StageWave
-      {levels}
-      animated={playing && app.settings.visualizer}
-      tv={caps.form === 'tv'}
-      tint={app.sleeve.palette?.hue ?? null}
-    />
-  </div>
+  {#key mode}
+    <div class="wave" class:browsing>
+      <StageWave
+        {levels}
+        animated={playing && app.settings.visualizer && !browsing}
+        {tv}
+        mode={modes[mode]}
+        onEnergy={tv
+          ? (energy) => {
+              if (aura) aura.style.opacity = String(0.32 + energy * 0.45);
+            }
+          : undefined}
+        tint={app.sleeve.palette?.hue ?? null}
+      />
+    </div>
+  {/key}
+  {#if tv}
+    {#if browsing}
+      <StageShelf bind:this={shelf} {app} onpick={pick} onclose={closeShelf} />
+    {:else if hint}
+      <div class="hint" role="status">
+        {#if app.settings.visualizer}
+          <span><b aria-hidden="true">← →</b> {t('stage.visual')} · {modeName}</span>
+        {/if}
+        <span
+          ><b aria-hidden="true">↓</b>
+          {favorites.length ? t('tabs.favorites') : t('favorites.empty')}</span
+        >
+      </div>
+    {/if}
+  {/if}
   <p class="visually-hidden" role="status">{announcement}</p>
 </dialog>
 
@@ -178,7 +312,7 @@
     top: calc(var(--y) * 100%);
     transform: translate(calc(var(--x) * -100%), calc(var(--y) * -100%));
     transition: opacity 0.5s ease;
-    animation: stage-in 1s ease both;
+    animation: stage-in 1s ease;
   }
 
   .block {
@@ -202,6 +336,78 @@
   .cover {
     flex: none;
     opacity: 0.62;
+    transform-origin: top left;
+    position: relative;
+  }
+
+  .aura {
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    inset: -85%;
+    background-color: var(--stage-wave);
+    mask-image: radial-gradient(closest-side, black, transparent);
+    -webkit-mask-image: radial-gradient(closest-side, black, transparent);
+    opacity: 0.32;
+    transition: background-color 0.7s;
+  }
+
+  :global([data-form='tv']) .stage {
+    transition: background-color 0.7s;
+  }
+  :global([data-form='tv']) .block {
+    width: 94%;
+    z-index: 1;
+  }
+  :global([data-form='tv']) .station {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  /* Reserve the hint line even when hidden so loud peaks never cover the controls. */
+  :global([data-form='tv']) .wave {
+    height: 23%;
+    bottom: calc(var(--inset-bottom) + var(--size-tv-overscan-y) + 7.5cqh);
+  }
+  :global([data-form='tv']) .headline {
+    animation: headline-in 0.45s cubic-bezier(0.18, 0.8, 0.24, 1);
+  }
+  @keyframes headline-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.45em);
+    }
+  }
+  .hint {
+    position: absolute;
+    bottom: calc(var(--size-tv-overscan-y) + var(--inset-bottom) + var(--space-2));
+    inset-inline: var(--pad-x);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6);
+    color: var(--stage-muted);
+    font-size: clamp(var(--font-size-sm), 1.8cqw, var(--font-size-xl));
+    animation: stage-in 0.3s ease;
+  }
+  .hint b {
+    color: var(--stage-text);
+    margin-right: var(--space-1);
+  }
+  .browsing {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-form='tv']) .wave:not(.browsing) {
+      animation: reveal-wave 0.42s ease-out;
+    }
+    @keyframes reveal-wave {
+      from {
+        transform: scaleY(0.35);
+        opacity: 0;
+      }
+    }
   }
 
   .text {
@@ -297,7 +503,11 @@
 
   @media (prefers-reduced-motion: reduce) {
     .block,
-    .clock-pos {
+    .clock-pos,
+    .aura,
+    .hint,
+    :global([data-form='tv']) .stage,
+    :global([data-form='tv']) .headline {
       transition: none;
       animation: none;
     }
