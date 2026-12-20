@@ -78,7 +78,7 @@ export interface TrayState {
   };
 }
 
-export type Language = 'auto' | 'de' | 'en' | 'es' | 'fr' | 'tr';
+export type Language = 'auto' | 'de' | 'en' | 'es' | 'fr' | 'ko' | 'tr';
 
 /** A key combination, recorded from a real key press. */
 export interface KeyBinding {

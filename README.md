@@ -125,7 +125,7 @@ On iPhone, you can [build it yourself](#iphone-build-it-yourself).
 - **TV:** on Fire TV and Android TV, a large layout you operate with the remote, with your
   favorites as a shelf of station covers.
 - **Accessible:** built and tested for WCAG 2.2 AA (screen readers, keyboard, contrast).
-- **Languages:** English, German, Spanish, French and Turkish.
+- **Languages:** English, German, Spanish, French, Korean and Turkish.
 - **Private:** SysRadio collects no data. Favorites and settings stay on your device; see
   [PRIVACY.md](PRIVACY.md) for the services it connects to.
 
