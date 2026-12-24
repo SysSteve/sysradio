@@ -90,7 +90,7 @@ test('readme screenshots and banner', async ({ page, context, browser }) => {
 // TV launcher banner (Android TV, Fire TV): 320 × 180 px as an xhdpi drawable, the same world as
 // the README banner (hero gradient, faint spectrum, icon and name), legible from the sofa.
 test('tv banner', async ({ browser }) => {
-  const icon = `data:image/svg+xml;base64,${readFileSync('brand/icon.svg').toString('base64')}`;
+  const icon = tileIcon();
   const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
   await page.setContent(`<!doctype html><html><head><style>
     * { box-sizing: border-box; margin: 0; }
@@ -98,14 +98,21 @@ test('tv banner', async ({ browser }) => {
       background: radial-gradient(circle at 85% 10%, #6d5cf0 0%, transparent 55%), linear-gradient(135deg, #120b3d 0%, #2a1d8f 55%, #4a36cc 100%); }
     .bars { position: absolute; inset: auto 0 0 0; height: 46px; display: flex; align-items: flex-end; gap: 4px; padding: 0 10px; opacity: .3; }
     .bars span { flex: 1; border-radius: 3px 3px 0 0; background: linear-gradient(to top, #67e8f9, #c4b5fd); }
-    .brand { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; padding-bottom: 8px; }
-    .brand img { width: 64px; height: 64px; }
-    h1 { font-size: 46px; font-weight: 800; letter-spacing: -0.03em; }
+    .brand { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; padding-bottom: 16px; }
+    .brand img { width: 96px; height: 96px; }
+    h1 { font-size: 42px; font-weight: 800; letter-spacing: -0.03em; }
   </style></head><body>
     <div class="bars">${Array.from({ length: 24 }, (_, i) => `<span style="height:${30 + Math.round(70 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)))}%"></span>`).join('')}</div>
     <div class="brand"><img src="${icon}" alt=""><h1>SysRadio</h1></div>
   </body></html>`);
   await page.waitForTimeout(200);
+  // Icon and name stay clear of the edges (launchers round and crop the banner).
+  const content = await page.locator('.brand').evaluate((el) => {
+    const r = [...el.children].map((c) => c.getBoundingClientRect());
+    return { left: Math.min(...r.map((b) => b.left)), right: Math.max(...r.map((b) => b.right)) };
+  });
+  expect(content.left).toBeGreaterThanOrEqual(12);
+  expect(content.right).toBeLessThanOrEqual(320 - 12);
   await page.screenshot({
     path: 'src-tauri/gen/android/app/src/main/res/drawable-xhdpi/banner.png',
   });
@@ -149,8 +156,19 @@ async function seedSongs(page: Page) {
 }
 
 const FAVORITES = ['s1', 's2', 's3', 's5', 's6', 's7', 's9'];
-const brandIcon = () =>
-  `data:image/svg+xml;base64,${readFileSync('brand/icon.svg').toString('base64')}`;
+/**
+ * The brand icon for launcher tiles (TV banner, Amazon tile): the same square, but the station
+ * dot and waves scaled up around the centre, so the symbol still reads on a small home-screen
+ * tile. The launcher and store icons keep brand/icon.svg as it is.
+ */
+const tileIcon = () => {
+  const svg = readFileSync('brand/icon.svg').toString();
+  const glyph = svg.indexOf('<g fill="none"');
+  const end = svg.lastIndexOf('</svg>');
+  if (glyph < 0 || end < 0) throw new Error('brand/icon.svg: glyph group not found');
+  const scaled = `${svg.slice(0, glyph)}<g transform="translate(512 512) scale(1.12) translate(-512 -512)">${svg.slice(glyph, end)}</g></svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(scaled).toString('base64')}`;
+};
 const sampleLogo = (id: string) =>
   `data:image/png;base64,${readFileSync(`public/sample-logos/${id}.png`).toString('base64')}`;
 const spectrum = (n: number) =>
@@ -231,7 +249,9 @@ test('amazon listing images', async ({ browser }) => {
   mkdirSync(out, { recursive: true });
   const base = { baseURL: 'http://localhost:4173', locale: 'en-DE', colorScheme: 'dark' } as const; // English, with Germany as the region
 
-  // Launcher artwork: the world of the TV banner (gradient, faint spectrum, icon and name).
+  // Launcher artwork: the world of the TV banner (gradient, faint spectrum, icon and name). No
+  // tagline: the home screen shows the tile at about a quarter of this size, where it would be
+  // too small to read and would only take room from the icon.
   const art = await browser.newContext({ ...base, viewport: { width: 1280, height: 720 } });
   const icon = await art.newPage();
   await icon.setContent(`<!doctype html><html><head><style>
@@ -240,15 +260,12 @@ test('amazon listing images', async ({ browser }) => {
       background: radial-gradient(circle at 85% 10%, #6d5cf0 0%, transparent 55%), linear-gradient(135deg, #120b3d 0%, #2a1d8f 55%, #4a36cc 100%); }
     .bars { position: absolute; inset: auto 0 0 0; height: 190px; display: flex; align-items: flex-end; gap: 14px; padding: 0 30px; opacity: .3; }
     .bars span { flex: 1; border-radius: 8px 8px 0 0; background: linear-gradient(to top, #67e8f9, #c4b5fd); }
-    .motif { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 30px; }
-    .brand { display: flex; align-items: center; gap: 36px; }
-    .brand img { width: 192px; height: 192px; }
-    h1 { font-size: 138px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-    p { font-size: 40px; font-weight: 600; color: #d6d0ff; }
+    .motif { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 34px; }
+    .motif img { width: 320px; height: 320px; }
+    h1 { font-size: 132px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
   </style></head><body>
     <div class="bars">${spectrum(48)}</div>
-    <div class="motif"><div class="brand"><img src="${brandIcon()}" alt=""><h1>SysRadio</h1></div>
-      <p>Internet radio for your TV</p></div>
+    <div class="motif"><img src="${tileIcon()}" alt=""><h1>SysRadio</h1></div>
   </body></html>`);
   await icon.waitForTimeout(200);
   const box = (await icon.locator('.motif').boundingBox())!;
