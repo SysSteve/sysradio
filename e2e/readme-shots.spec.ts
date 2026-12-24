@@ -4,16 +4,21 @@ import { open } from './helpers';
 import {
   NOW_PLAYING,
   SHOWCASE_SONGS,
+  bundledShowcase,
   serveShowcaseLogos,
+  showcaseFromFile,
   showcaseLogo,
   showcaseStorage,
+  type Showcase,
 } from './showcase';
 
 /**
  * Screenshots and the banner for the README (English UI) → docs/screenshots/, and the images for
  * the Amazon Appstore listing → dist/amazon/ (not committed):
  * `SCREENS=1 sh scripts/e2e-docker.sh e2e/readme-shots.spec.ts`. They show the showcase stations of
- * e2e/showcase.ts, not the plain sample stations of the functional tests.
+ * e2e/showcase.ts, not the plain sample stations of the functional tests. The Amazon images can use
+ * another station set: `SHOWCASE_FILE=<set.json>` (format in `showcaseFromFile`); the README
+ * images always keep the bundled one.
  */
 test.use({ locale: 'en-US' });
 
@@ -143,7 +148,7 @@ test('tv banner', async ({ browser }) => {
  * Writes a song history and some liked songs and lets the sample station announce another title,
  * then reloads (the stored data of a regular user).
  */
-async function seedSongs(page: Page) {
+async function seedSongs(page: Page, songs = SHOWCASE_SONGS, title = NOW_PLAYING) {
   await page.evaluate(
     ({ songs, title }) => {
       localStorage.setItem('sysradio:fake-title', JSON.stringify(title));
@@ -161,7 +166,7 @@ async function seedSongs(page: Page) {
         JSON.stringify([history[1], history[4]].map((h) => ({ ...h }))),
       );
     },
-    { songs: SHOWCASE_SONGS, title: NOW_PLAYING },
+    { songs, title },
   );
   await page.reload();
 }
@@ -260,7 +265,10 @@ function safeArea(width: number, height: number, safeW: number, safeH: number) {
 // the TV UI at 960 × 540 CSS pixels rendered at device scale 2, so the TV font scale matches the
 // real device at 1920 × 1080.
 test('amazon listing images', async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
+  const show: Showcase = process.env.SHOWCASE_FILE
+    ? showcaseFromFile(process.env.SHOWCASE_FILE)
+    : bundledShowcase();
   const out = 'dist/amazon';
   mkdirSync(out, { recursive: true });
   const base = { baseURL: 'http://localhost:4173', locale: 'en-DE', colorScheme: 'dark' } as const; // English, with Germany as the region
@@ -295,6 +303,8 @@ test('amazon listing images', async ({ browser }) => {
   // Background: a calm row of sleeves (cover tiles), larger in the middle, inside 1214 × 830.
   const bg = await art.newPage();
   await bg.setViewportSize({ width: 1920, height: 1080 });
+  // Always the bundled artwork: hand-built art, not a screenshot of the app, so no station logo
+  // of another set is cropped or scaled outside the app's own display.
   const tiles = [
     { id: 's6', size: 180, opacity: 0.5 },
     { id: 's1', size: 220, opacity: 0.75 },
@@ -345,7 +355,7 @@ test('amazon listing images', async ({ browser }) => {
     viewport: { width: 960, height: 540 },
     deviceScaleFactor: 2,
   });
-  await serveShowcaseLogos(ctx);
+  await show.serveLogos(ctx);
   const tv = await ctx.newPage();
   await tv.clock.install({ time: new Date(2026, 11, 14, 21, 36) });
   await open(
@@ -353,26 +363,37 @@ test('amazon listing images', async ({ browser }) => {
     FAVORITES,
     { language: 'en', lastStationId: 's2' },
     '/?simulate=store',
-    showcaseStorage(),
+    show.storage(),
   );
-  await seedSongs(tv);
-  const shot = (n: number) => tv.screenshot({ path: `${out}/screenshot-${n}-1920x1080.png` });
+  await seedSongs(tv, show.songs, show.nowPlaying);
+  // The remote's way: the D-pad moves the focus down until it reaches the element named `prefix`.
+  const focusDown = async (prefix: string, presses: number) => {
+    for (let i = 0; i <= presses; i++) {
+      const label = await tv.locator(':focus').getAttribute('aria-label');
+      if (label?.startsWith(prefix)) return;
+      if (i < presses) await tv.keyboard.press('ArrowDown');
+    }
+    throw new Error(`the D-pad did not reach "${prefix}"`);
+  };
+  const shot = async (n: number) => {
+    await show.expectLogos(tv);
+    await tv.screenshot({ path: `${out}/screenshot-${n}-1920x1080.png` });
+  };
 
   // 1. The band with the cover shelf.
   await expect(tv.locator(':focus')).toHaveAttribute('aria-label', 'Play');
   await tv.keyboard.press('Enter');
-  await tv.getByText(NOW_PLAYING).first().waitFor();
+  await tv.getByText(show.nowPlaying).first().waitFor();
   await tv.waitForTimeout(1200);
   await shot(1);
   // 2. Search.
   await tv.getByRole('tab', { name: 'Search' }).click();
   await tv.mouse.move(1, 1);
   await tv.waitForTimeout(1500);
-  // The D-pad walks down to the first result, which scrolls the filters out of the way.
-  for (let i = 0; i < 12; i++) {
-    if ((await tv.locator(':focus').getAttribute('aria-label'))?.startsWith('Play Seeblick')) break;
-    await tv.keyboard.press('ArrowDown');
-  }
+  // The D-pad walks down to the first result (popular in Germany, the region of the locale),
+  // which scrolls the filters out of the way.
+  const first = show.stations.find((s) => s.countryCode === 'DE')!;
+  await focusDown(`Play ${first.name}`, 12);
   await tv.waitForTimeout(600);
   await shot(2);
   // 3. Song history, one row focused.
@@ -381,11 +402,7 @@ test('amazon listing images', async ({ browser }) => {
   await tv.getByRole('list', { name: 'Song history' }).waitFor();
   // The remote's way: the mouse is away, the D-pad moves the focus to the first row.
   await tv.mouse.move(1, 1);
-  for (let i = 0; i < 6; i++) {
-    if ((await tv.locator(':focus').getAttribute('aria-label'))?.startsWith('Play: Velvet Marina'))
-      break;
-    await tv.keyboard.press('ArrowDown');
-  }
+  await focusDown(`Play: ${show.nowPlaying} (`, 6);
   await tv.waitForTimeout(600);
   await shot(3);
   // 4. Settings.
