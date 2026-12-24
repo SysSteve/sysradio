@@ -394,6 +394,17 @@ test('amazon listing images', async ({ browser }) => {
   // which scrolls the filters out of the way.
   const first = show.stations.find((s) => s.countryCode === 'DE')!;
   await focusDown(`Play ${first.name}`, 12);
+  // The D-pad scrolls only as far as the focused row needs, which cuts the search field in half:
+  // bring the whole field back above the chips, as long as the focused result stays in view.
+  await tv.locator('#search-name').evaluate((input) => {
+    const row = input.parentElement!;
+    let pane = row.parentElement;
+    while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) pane = pane.parentElement;
+    if (!pane) throw new Error('no scrolling pane around the search field');
+    pane.scrollTop += row.getBoundingClientRect().top - pane.getBoundingClientRect().top - 8;
+  });
+  const focused = (await tv.locator(':focus').boundingBox())!;
+  expect(focused.y + focused.height).toBeLessThanOrEqual(540);
   await tv.waitForTimeout(600);
   await shot(2);
   // 3. Song history, one row focused.
