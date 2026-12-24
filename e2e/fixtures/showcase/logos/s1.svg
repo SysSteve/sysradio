@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#ff5b4f"/>
+  <circle cx="256" cy="200" r="104" fill="#fff4e8"/>
+  <g fill="#ff5b4f">
+    <rect x="140" y="214" width="232" height="9"/>
+    <rect x="140" y="238" width="232" height="12"/>
+    <rect x="140" y="265" width="232" height="15"/>
+    <rect x="140" y="295" width="232" height="20"/>
+  </g>
+  <text x="256" y="398" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="86" textLength="352" lengthAdjust="spacingAndGlyphs" fill="#ffffff">seeblick</text>
+  <text x="256" y="452" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="38" textLength="104" lengthAdjust="spacingAndGlyphs" fill="#ffe1d6">97.4</text>
+</svg>

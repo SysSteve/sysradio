@@ -1,11 +1,19 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { open } from './helpers';
+import {
+  NOW_PLAYING,
+  SHOWCASE_SONGS,
+  serveShowcaseLogos,
+  showcaseLogo,
+  showcaseStorage,
+} from './showcase';
 
 /**
  * Screenshots and the banner for the README (English UI) → docs/screenshots/, and the images for
  * the Amazon Appstore listing → dist/amazon/ (not committed):
- * `SCREENS=1 sh scripts/e2e-docker.sh e2e/readme-shots.spec.ts`.
+ * `SCREENS=1 sh scripts/e2e-docker.sh e2e/readme-shots.spec.ts`. They show the showcase stations of
+ * e2e/showcase.ts, not the plain sample stations of the functional tests.
  */
 test.use({ locale: 'en-US' });
 
@@ -18,12 +26,19 @@ const ROCK = {
 };
 
 test('readme screenshots and banner', async ({ page, context, browser }) => {
+  await serveShowcaseLogos(context);
   await page.setViewportSize({ width: 400, height: 640 });
   for (const scheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    await open(page, ['s1', 's2', 's4', 's9', 's6'], { language: 'en', eq: ROCK });
-    await page.getByRole('button', { name: 'Play Testfunk Rock' }).click();
-    await page.getByText('Beispiel-Interpret – Beispieltitel').waitFor();
+    await open(
+      page,
+      ['s1', 's2', 's4', 's9', 's6'],
+      { language: 'en', eq: ROCK },
+      '/',
+      showcaseStorage(),
+    );
+    await page.getByRole('button', { name: 'Play Hochofen Rock' }).click();
+    await page.getByText(NOW_PLAYING).first().waitFor();
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${dir}/favorites-${scheme}.png` });
     if (scheme === 'dark') {
@@ -47,8 +62,14 @@ test('readme screenshots and banner', async ({ page, context, browser }) => {
   await mini.emulateMedia({ colorScheme: 'dark' });
   await mini.setViewportSize({ width: 420, height: 104 });
   await mini.goto('/mini.html');
-  await page.getByRole('button', { name: 'Play Beispielwelle Pop' }).click();
-  await mini.getByText('Beispiel-Interpret – Beispieltitel').waitFor();
+  // The pop station announces its own title.
+  const popTitle = 'Neon Orchard – Glow';
+  await page.evaluate(
+    (t) => localStorage.setItem('sysradio:fake-title', JSON.stringify(t)),
+    popTitle,
+  );
+  await page.getByRole('button', { name: 'Play Seeblick 97.4' }).click();
+  await mini.getByText(popTitle).waitFor();
   await mini.waitForTimeout(900);
   await mini.screenshot({ path: `${dir}/floating-player.png` });
 
@@ -118,40 +139,30 @@ test('tv banner', async ({ browser }) => {
   });
 });
 
-/** Fictional titles for the song history, newest first, with the minutes before "now" they began. */
-const SAMPLE_SONGS = [
-  { title: 'Studio Muster – Morgenlicht', station: 'Testfunk Rock', id: 's2', ago: 4 },
-  { title: 'Kapelle Probe – Blaue Stunde', station: 'Testfunk Rock', id: 's2', ago: 9 },
-  { title: 'Duo Platzhalter – Nachtfahrt', station: 'Beispielwelle Pop', id: 's1', ago: 17 },
-  { title: 'Ensemble Demo – Sommerwind', station: 'Beispielwelle Pop', id: 's1', ago: 24 },
-  { title: 'Band Beispiel – Rückenwind', station: 'Klassik Muster', id: 's6', ago: 33 },
-  { title: 'Muster & Söhne – Alte Straße', station: 'Testfunk Rock', id: 's2', ago: 26 * 60 },
-  { title: 'Probe Quartett – Silberfaden', station: 'Klassik Muster', id: 's6', ago: 27 * 60 },
-];
-
-const NOW_PLAYING = 'Nordlicht Ensemble – Abendrot';
-
 /**
  * Writes a song history and some liked songs and lets the sample station announce another title,
  * then reloads (the stored data of a regular user).
  */
 async function seedSongs(page: Page) {
-  await page.evaluate((songs) => {
-    localStorage.setItem('sysradio:fake-title', JSON.stringify('Nordlicht Ensemble – Abendrot'));
-    const now = Date.now();
-    const history = songs.map((s) => ({
-      title: s.title,
-      station: s.station,
-      heardAt: now - s.ago * 60_000,
-      stationId: s.id,
-      favicon: `sample-logos/${s.id}.png`,
-    }));
-    localStorage.setItem('sysradio:songHistory', JSON.stringify(history));
-    localStorage.setItem(
-      'sysradio:likedSongs',
-      JSON.stringify([history[1], history[4]].map((h) => ({ ...h }))),
-    );
-  }, SAMPLE_SONGS);
+  await page.evaluate(
+    ({ songs, title }) => {
+      localStorage.setItem('sysradio:fake-title', JSON.stringify(title));
+      const now = Date.now();
+      const history = songs.map((s) => ({
+        title: s.title,
+        station: s.station,
+        heardAt: now - s.ago * 60_000,
+        stationId: s.id,
+        favicon: s.favicon,
+      }));
+      localStorage.setItem('sysradio:songHistory', JSON.stringify(history));
+      localStorage.setItem(
+        'sysradio:likedSongs',
+        JSON.stringify([history[1], history[4]].map((h) => ({ ...h }))),
+      );
+    },
+    { songs: SHOWCASE_SONGS, title: NOW_PLAYING },
+  );
   await page.reload();
 }
 
@@ -169,8 +180,6 @@ const tileIcon = () => {
   const scaled = `${svg.slice(0, glyph)}<g transform="translate(512 512) scale(1.12) translate(-512 -512)">${svg.slice(glyph, end)}</g></svg>`;
   return `data:image/svg+xml;base64,${Buffer.from(scaled).toString('base64')}`;
 };
-const sampleLogo = (id: string) =>
-  `data:image/png;base64,${readFileSync(`public/sample-logos/${id}.png`).toString('base64')}`;
 const spectrum = (n: number) =>
   Array.from(
     { length: n },
@@ -180,12 +189,13 @@ const spectrum = (n: number) =>
 
 // The new look: the stage, the song history, a phone and the TV for the README.
 test('readme screenshots: stage, song history, phone and TV', async ({ page, context }) => {
+  await serveShowcaseLogos(context);
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 400, height: 640 });
   await page.clock.install({ time: new Date(2026, 11, 14, 21, 41) });
-  await open(page, ['s1', 's2', 's4', 's9', 's6'], { language: 'en' });
+  await open(page, ['s1', 's2', 's4', 's9', 's6'], { language: 'en' }, '/', showcaseStorage());
   await seedSongs(page);
-  await page.getByRole('button', { name: 'Play Testfunk Rock' }).click();
+  await page.getByRole('button', { name: 'Play Hochofen Rock' }).click();
   await page.getByText(NOW_PLAYING).first().waitFor();
   await page.getByRole('tab', { name: 'History' }).click();
   await page.getByRole('button', { name: 'Song history', exact: true }).click();
@@ -198,9 +208,9 @@ test('readme screenshots: stage, song history, phone and TV', async ({ page, con
   await stage.emulateMedia({ colorScheme: 'dark' });
   await stage.setViewportSize({ width: 960, height: 540 });
   await stage.clock.install({ time: new Date(2026, 11, 14, 21, 41) });
-  await open(stage, ['s1', 's2'], { language: 'en', lastStationId: 's2' });
+  await open(stage, ['s1', 's2'], { language: 'en', lastStationId: 's2' }, '/', showcaseStorage());
   await seedSongs(stage);
-  await stage.getByRole('button', { name: 'Play Testfunk Rock' }).click();
+  await stage.getByRole('button', { name: 'Play Hochofen Rock' }).click();
   await stage.getByText(NOW_PLAYING).first().waitFor();
   await stage.getByRole('button', { name: 'Open stage' }).click();
   await stage.getByTestId('stage').waitFor();
@@ -211,9 +221,9 @@ test('readme screenshots: stage, song history, phone and TV', async ({ page, con
   const phone = await context.newPage();
   await phone.emulateMedia({ colorScheme: 'dark' });
   await phone.setViewportSize({ width: 412, height: 860 });
-  await open(phone, FAVORITES, { language: 'en' }, '/?simulate=phone');
+  await open(phone, FAVORITES, { language: 'en' }, '/?simulate=phone', showcaseStorage());
   await seedSongs(phone);
-  await phone.getByRole('button', { name: 'Play Testfunk Rock' }).click();
+  await phone.getByRole('button', { name: 'Play Hochofen Rock' }).click();
   await phone.getByText(NOW_PLAYING).first().waitFor();
   await phone.waitForTimeout(900);
   await phone.screenshot({ path: `${dir}/phone-dark.png` });
@@ -222,7 +232,13 @@ test('readme screenshots: stage, song history, phone and TV', async ({ page, con
   const tv = await context.newPage();
   await tv.emulateMedia({ colorScheme: 'dark' });
   await tv.setViewportSize({ width: 960, height: 540 });
-  await open(tv, FAVORITES, { language: 'en', lastStationId: 's2' }, '/?simulate=tv');
+  await open(
+    tv,
+    FAVORITES,
+    { language: 'en', lastStationId: 's2' },
+    '/?simulate=tv',
+    showcaseStorage(),
+  );
   await seedSongs(tv);
   await tv.keyboard.press('Enter');
   await tv.getByText(NOW_PLAYING).first().waitFor();
@@ -293,10 +309,10 @@ test('amazon listing images', async ({ browser }) => {
     .bars { position: absolute; inset: auto 0 0 0; height: 230px; display: flex; align-items: flex-end; gap: 16px; padding: 0 40px; opacity: .16; }
     .bars span { flex: 1; border-radius: 8px 8px 0 0; background: linear-gradient(to top, #67e8f9, #c4b5fd); }
     .row { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 32px; }
-    .row img { border-radius: 26px; display: block; background: #0e0e12; image-rendering: pixelated; }
+    .row img { border-radius: 26px; display: block; }
   </style></head><body>
     <div class="bars">${spectrum(60)}</div>
-    <div class="row">${tiles.map((t) => `<img src="${sampleLogo(t.id)}" width="${t.size}" height="${t.size}" style="opacity:${t.opacity}" alt="">`).join('')}</div>
+    <div class="row">${tiles.map((t) => `<img src="${showcaseLogo(t.id)}" width="${t.size}" height="${t.size}" style="opacity:${t.opacity}" alt="">`).join('')}</div>
   </body></html>`);
   await bg.waitForTimeout(300);
   const rowBox = (await bg.locator('.row').boundingBox())!;
@@ -329,9 +345,16 @@ test('amazon listing images', async ({ browser }) => {
     viewport: { width: 960, height: 540 },
     deviceScaleFactor: 2,
   });
+  await serveShowcaseLogos(ctx);
   const tv = await ctx.newPage();
   await tv.clock.install({ time: new Date(2026, 11, 14, 21, 36) });
-  await open(tv, FAVORITES, { language: 'en', lastStationId: 's2' }, '/?simulate=store');
+  await open(
+    tv,
+    FAVORITES,
+    { language: 'en', lastStationId: 's2' },
+    '/?simulate=store',
+    showcaseStorage(),
+  );
   await seedSongs(tv);
   const shot = (n: number) => tv.screenshot({ path: `${out}/screenshot-${n}-1920x1080.png` });
 
@@ -347,8 +370,7 @@ test('amazon listing images', async ({ browser }) => {
   await tv.waitForTimeout(1500);
   // The D-pad walks down to the first result, which scrolls the filters out of the way.
   for (let i = 0; i < 12; i++) {
-    if ((await tv.locator(':focus').getAttribute('aria-label'))?.startsWith('Play Beispielwelle'))
-      break;
+    if ((await tv.locator(':focus').getAttribute('aria-label'))?.startsWith('Play Seeblick')) break;
     await tv.keyboard.press('ArrowDown');
   }
   await tv.waitForTimeout(600);
@@ -360,7 +382,7 @@ test('amazon listing images', async ({ browser }) => {
   // The remote's way: the mouse is away, the D-pad moves the focus to the first row.
   await tv.mouse.move(1, 1);
   for (let i = 0; i < 6; i++) {
-    if ((await tv.locator(':focus').getAttribute('aria-label'))?.startsWith('Play: Nordlicht'))
+    if ((await tv.locator(':focus').getAttribute('aria-label'))?.startsWith('Play: Velvet Marina'))
       break;
     await tv.keyboard.press('ArrowDown');
   }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#ffc42e"/>
+  <g fill="none" stroke-width="20" stroke-linecap="round">
+    <path d="M110 150 C190 110 270 190 360 140 C390 124 410 130 420 150" stroke="#0f6b3a"/>
+    <path d="M92 204 C180 164 262 244 352 194" stroke="#d62f2f"/>
+    <path d="M130 258 C200 228 262 282 330 252" stroke="#0f6b3a"/>
+  </g>
+  <text x="256" y="376" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="118" textLength="300" lengthAdjust="spacingAndGlyphs" fill="#10301f">Brisa</text>
+  <text x="256" y="432" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="30" textLength="356" lengthAdjust="spacingAndGlyphs" fill="#0f6b3a">VALLENATA ESTÉREO</text>
+</svg>

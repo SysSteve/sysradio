@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0b3a82"/>
+  <g stroke="#ff9a3c" stroke-width="14" stroke-linecap="round">
+    <path d="M256 92 V128"/>
+    <path d="M206 108 L222 140"/>
+    <path d="M306 108 L290 140"/>
+  </g>
+  <path d="M100 312 L216 164 Q236 150 256 162 Q276 150 296 164 L412 312 Z" fill="#4b93ee"/>
+  <path d="M216 164 Q236 150 256 162 Q276 150 296 164 L318 192 Q300 206 284 192 Q268 210 252 194 Q236 210 222 192 Q208 204 194 192 Z" fill="#ffffff"/>
+  <text x="256" y="398" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="68" textLength="372" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Volcán Azul</text>
+  <text x="256" y="446" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="26" letter-spacing="10" fill="#a9cbff">RADIO · QUITO</text>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1c1a33"/>
+  <g fill="none" stroke="#d8b46a" stroke-width="18" stroke-linecap="round">
+    <path d="M214 100 V196 A42 42 0 0 0 298 196 V100"/>
+    <path d="M256 238 V292"/>
+  </g>
+  <circle cx="256" cy="304" r="14" fill="#d8b46a"/>
+  <text x="256" y="398" text-anchor="middle" font-family="Bitstream Charter, Liberation Serif, serif" font-weight="700" font-size="74" textLength="350" lengthAdjust="spacingAndGlyphs" fill="#d8b46a">Kammerton</text>
+  <text x="256" y="446" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="26" letter-spacing="12" fill="#bdb5e2">KLASSIK</text>
+</svg>

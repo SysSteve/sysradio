@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1d5c43"/>
+  <path d="M236 300 L330 168 L424 300 Z" fill="#7fc79c"/>
+  <path d="M88 300 L214 120 L340 300 Z" fill="#ffffff"/>
+  <path d="M214 120 L340 300 L214 300 Z" fill="#d8eee1"/>
+  <rect x="88" y="300" width="336" height="10" rx="5" fill="#ffffff"/>
+  <text x="256" y="394" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="78" textLength="372" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Gipfelfunk</text>
+  <text x="256" y="446" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="32" letter-spacing="12" fill="#a9e3c0">TIROL</text>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#121212"/>
+  <rect x="181" y="112" width="150" height="150" rx="18" transform="rotate(45 256 187)" fill="#e3262f"/>
+  <text x="256" y="240" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="150" fill="#ffffff">H</text>
+  <text x="256" y="378" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="70" textLength="392" lengthAdjust="spacingAndGlyphs" fill="#ffffff">HOCHOFEN</text>
+  <text x="256" y="436" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="40" letter-spacing="14" fill="#e3262f">ROCK</text>
+</svg>

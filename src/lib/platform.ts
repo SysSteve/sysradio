@@ -584,6 +584,8 @@ export function browserPlatform(search = window.location.search): Platform {
     }, 300);
     return sample;
   };
+  // Tests may set `sysradio:fake-stations` (a JSON array) to replace the sample directory.
+  const directory = () => read<Station[]>('fake-stations') ?? sampleStations;
   const capabilities = simulatedCapabilities(search);
   return {
     kind: 'browser',
@@ -616,7 +618,7 @@ export function browserPlatform(search = window.location.search): Platform {
           : query.countryCode
             ? [query.countryCode]
             : [];
-      const list = sampleStations
+      const list = directory()
         .filter((s) => !name || s.name.toLowerCase().includes(name))
         .filter((s) => !tag || s.tags.some((t) => t.includes(tag)))
         .filter((s) => codes.length === 0 || codes.includes(s.countryCode))
@@ -624,7 +626,7 @@ export function browserPlatform(search = window.location.search): Platform {
       if (query.order === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
       return list.slice(query.offset, query.offset + query.limit);
     },
-    byIds: async (ids) => sampleStations.filter((s) => ids.includes(s.id)),
+    byIds: async (ids) => directory().filter((s) => ids.includes(s.id)),
     countries: async () => sampleFacets.countries,
     languages: async () => sampleFacets.languages,
     async resolveStream(url) {

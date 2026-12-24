@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#ffffff"/>
+  <g fill="none" stroke="#0d2a5c" stroke-width="18" stroke-linecap="round">
+    <path d="M136 268 A120 120 0 0 1 376 268"/>
+    <path d="M176 268 A80 80 0 0 1 336 268"/>
+  </g>
+  <circle cx="256" cy="268" r="34" fill="#d7262e"/>
+  <rect x="96" y="276" width="320" height="18" rx="9" fill="#0d2a5c"/>
+  <text x="256" y="386" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="80" textLength="350" lengthAdjust="spacingAndGlyphs" fill="#0d2a5c">weitblick</text>
+  <rect x="196" y="408" width="120" height="48" rx="10" fill="#d7262e"/>
+  <text x="256" y="444" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" font-size="32" letter-spacing="4" fill="#ffffff">INFO</text>
+</svg>
