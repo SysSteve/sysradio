@@ -208,8 +208,8 @@ install the new package the same way. Favorites and settings stay.
 
 ### Android, Fire TV and Android TV
 
-One APK for phones and TVs, from the same release page. SysRadio is not in the Google Play
-Store or the Amazon Appstore yet.
+One APK for phones and TVs, from the same release page. On Fire TV you can also get SysRadio
+from the Amazon Appstore (see below); it is not in the Google Play Store.
 
 - **Phone:** download the `.apk` on the phone and open it. Android asks once whether your
   browser or file manager may install unknown apps; allow it.
@@ -228,6 +228,12 @@ the new APK over the old one, without uninstalling first: favorites and settings
 update only works with APKs from this project's releases, since Android accepts an update only
 with the same signature. Uninstalling removes your favorites unless Android restores them from
 its backup (see [PRIVACY.md](PRIVACY.md)).
+
+**Fire TV from the Amazon Appstore:** search for SysRadio on your Fire TV or open the
+[store page](https://www.amazon.com/dp/B0HWKDCZ9X). Updates then come through the Appstore. The Appstore version and
+the APK from the release page cannot update each other, since Amazon signs its version with
+its own key: to switch, uninstall the other one first, which removes your favorites unless
+Android restores them from its backup.
 
 ### iPhone: build it yourself
 
@@ -306,7 +312,7 @@ installers, the Linux packages and the Android APK.
 - Swiping SysRadio away in the app overview stops playback.
 - No automatic installation of updates: SysRadio only shows a notice.
 - Fire TV devices with Vega OS cannot run Android apps.
-- Not in the Google Play Store or the Amazon Appstore yet.
+- Not in the Google Play Store; in the [Amazon Appstore](https://www.amazon.com/dp/B0HWKDCZ9X) for Fire TV only.
 
 **iPhone**
 

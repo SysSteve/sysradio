@@ -54,8 +54,8 @@ The privacy policies of these services apply to them, not this document.
 
 ## Amazon Appstore version
 
-If you install SysRadio from the Amazon Appstore, Amazon adds its own code to the app. When
-SysRadio starts, that code talks to the Appstore app on your device and sends usage data to
+If you install SysRadio from the [Amazon Appstore](https://www.amazon.com/dp/B0HWKDCZ9X), Amazon adds its own code to
+the app. When SysRadio starts, that code talks to the Appstore app on your device and sends usage data to
 Amazon; Amazon's privacy notice applies to it, not this document. The Appstore version does
 not check GitHub for updates: updates come through the Appstore. All other connections are
 the ones listed above.
