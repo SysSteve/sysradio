@@ -3,9 +3,10 @@ import { de, type MessageKey, type Messages } from './de';
 import { en } from './en';
 import { es } from './es';
 import { fr } from './fr';
+import { ko } from './ko';
 import { tr } from './tr';
 
-export const languages = { de, en, es, fr, tr } satisfies Record<
+export const languages = { de, en, es, fr, ko, tr } satisfies Record<
   Exclude<Language, 'auto'>,
   Messages
 >;
@@ -17,6 +18,7 @@ export const languageNames: Record<Locale, string> = {
   en: 'English',
   es: 'Español',
   fr: 'Français',
+  ko: '한국어',
   tr: 'Türkçe',
 };
 
