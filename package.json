@@ -2,7 +2,7 @@
   "name": "sysradio",
   "private": true,
   "version": "1.3.0",
-  "description": "Internet radio player for Windows and macOS",
+  "description": "Internet radio player for desktop, phone and TV",
   "license": "MIT",
   "homepage": "https://sysradio.org",
   "repository": {
