@@ -32,6 +32,11 @@ export const de = {
   'stage.label': 'Bühne',
   'stage.stopped': 'Gestoppt',
   'stage.close': 'Bühne schließen',
+  'stage.choose': 'OK zum Abspielen · ↑ Schließen',
+  'stage.visual': 'Ansicht',
+  'stage.wave': 'Welle',
+  'stage.ribbon': 'Band',
+  'stage.pulse': 'Puls',
 
   'sleep.label': 'Schlaf-Timer',
   'sleep.shortLabel': 'Timer',

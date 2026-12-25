@@ -111,6 +111,9 @@ On iPhone, you can [build it yourself](#iphone-build-it-yourself).
   Spotify, Apple Music or YouTube from either list (not on TV).
 - **Stage:** a full-screen view with a large clock, the song title and a wave that moves with
   the music. While it fills the screen and a station plays, the display stays on.
+  On Fire TV and Android TV, press **Down** to browse favorites, **Left/Right** to move
+  and **OK** to play. **Up** or **Back** closes the shelf without changing stations.
+  With the shelf closed and the visualizer on, **Left/Right** cycles through Wave, Ribbon and Pulse.
 - **Now playing:** song titles from the stream, in the window, the tray tooltip and the system
   media overlay.
 - **Equalizer:** 10 bands, 12 presets and your own.

@@ -57,9 +57,9 @@
 
   /**
    * The stage (see `lib/ambient.ts` for the timing): the stage pill opens it on every device, a
-   * TV also after minutes without input while a station plays. The first input only closes it:
-   * that key, tap or Back is swallowed, so it neither exits the app nor stops the station. Media
-   * and volume keys pass through (they belong to the native media session) and close it as well.
+   * TV also after minutes without input while a station plays. Give the TV stage first refusal
+   * on remote input. Swallow the press that closes a layer so it cannot also stop the station.
+   * Media and volume belong to the native media session.
    * Fullscreen and the wake lock belong to `app.openStage()` / `app.closeStage()`.
    */
   let stageView = $state<AmbientView>({
@@ -68,6 +68,7 @@
     fading: false,
   });
   let stage = $state.raw<AmbientController | null>(null);
+  let stageDialog = $state<ReturnType<typeof StageView>>();
   /** Where the focus returns to when the stage closes. */
   let focusBefore: HTMLElement | null = null;
   /** The stage was opened with the pill: the focus goes back to it, not to the active element. */
@@ -119,6 +120,13 @@
       e.stopImmediatePropagation();
     };
     const onKey = (e: KeyboardEvent) => {
+      if (controller.view.visible && caps.form === 'tv') {
+        if (isMediaKey(e.key)) return;
+        if (stageDialog?.handleRemote(e)) {
+          swallowed = e.code;
+          return stop(e);
+        }
+      }
       if (e.repeat && (e.code === swallowed || controller.view.visible) && !isMediaKey(e.key))
         return stop(e);
       const dismissed = controller.activity();
@@ -133,6 +141,12 @@
     };
     let byPointer = false;
     const onPointer = (e: Event) => {
+      if (
+        controller.view.visible &&
+        e.target instanceof Element &&
+        e.target.closest('[data-stage-controls]')
+      )
+        return;
       byPointer = controller.activity();
       if (byPointer) stop(e);
     };
@@ -346,6 +360,7 @@
   // Back button (Android): close what is open, then favourites, then into the background.
   $effect(() => {
     const off = app.platform.onBack(() => {
+      if (stageDialog?.back('native')) return;
       // The Back press that closes the stage (or its twin as a key event) does nothing else.
       if (stage?.view.visible) return void stage.activity();
       if (stage?.recentlyDismissed()) return;
@@ -480,7 +495,7 @@
 </div>
 
 {#if stageView.visible}
-  <StageView {app} view={stageView} onclose={() => stage?.activity()} />
+  <StageView bind:this={stageDialog} {app} view={stageView} onclose={() => stage?.activity()} />
 {/if}
 
 <style>

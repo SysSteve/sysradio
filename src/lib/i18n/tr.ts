@@ -34,6 +34,11 @@ export const tr: Messages = {
   'stage.label': 'Sahne',
   'stage.stopped': 'Durduruldu',
   'stage.close': 'Sahneyi kapat',
+  'stage.choose': 'OK ile çal · ↑ Kapat',
+  'stage.visual': 'Görünüm',
+  'stage.wave': 'Dalga',
+  'stage.ribbon': 'Şerit',
+  'stage.pulse': 'Nabız',
 
   'sleep.label': 'Uyku zamanlayıcısı',
   'sleep.shortLabel': 'Uyku',

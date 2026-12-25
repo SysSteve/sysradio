@@ -34,6 +34,11 @@ export const es: Messages = {
   'stage.label': 'Escena',
   'stage.stopped': 'Detenido',
   'stage.close': 'Cerrar escena',
+  'stage.choose': 'OK para reproducir · ↑ Cerrar',
+  'stage.visual': 'Vista',
+  'stage.wave': 'Onda',
+  'stage.ribbon': 'Cinta',
+  'stage.pulse': 'Pulso',
 
   'sleep.label': 'Temporizador de apagado',
   'sleep.shortLabel': 'Apagado',
