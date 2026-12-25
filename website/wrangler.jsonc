@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sysradio-website",
+  "compatibility_date": "2026-12-01",
+  "main": "worker/index.js",
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+  "routes": [
+    { "pattern": "sysradio.org", "custom_domain": true },
+    { "pattern": "www.sysradio.org", "custom_domain": true },
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+}

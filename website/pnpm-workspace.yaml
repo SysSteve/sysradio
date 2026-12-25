@@ -1,0 +1,4 @@
+# Only these packages may run install scripts (pnpm 12 reads the allowBuilds map).
+allowBuilds:
+  esbuild: true
+  workerd: true

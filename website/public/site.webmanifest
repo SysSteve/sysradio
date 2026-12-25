@@ -1,0 +1,12 @@
+{
+  "name": "SysRadio",
+  "short_name": "SysRadio",
+  "description": "Tens of thousands of radio stations in a small, fast player for desktop, phone and TV. No ads, no account, no tracking. Free and open source.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "lang": "en",
+  "theme_color": "#2a46c8",
+  "background_color": "#2a46c8",
+  "icons": [{ "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

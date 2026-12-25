@@ -17,3 +17,5 @@ plugins/media/permissions/schemas/
 plugins/media/fixtures/biquad.json
 src/lib/fixtures/winget-1.1.2/
 .superpowers/
+website/public/assets/tokens.css
+.impeccable/

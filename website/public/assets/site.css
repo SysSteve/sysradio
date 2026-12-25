@@ -1,0 +1,788 @@
+/* sysradio.org. Colors, radii, spacing and the font stack come from /assets/tokens.css
+   (generated from brand/tokens.json). Only the sleeve pair below is fixed: the header stays
+   cobalt with white text in light and dark mode, so it keeps the light `brand` / `on-brand`
+   values instead of following the scheme. */
+:root {
+  --sleeve: #2a46c8;
+  --on-sleeve: #ffffff;
+  --sleeve-chip: color-mix(in srgb, var(--on-sleeve) 16%, var(--sleeve));
+  --sleeve-chip-hover: color-mix(in srgb, var(--on-sleeve) 8%, var(--sleeve));
+  --record-shadow: 0 14px 30px rgba(0, 0, 0, 0.32);
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --text-hero: clamp(2rem, 1.35rem + 2.8vw, 3rem);
+  --text-title: clamp(1.5rem, 1.2rem + 1.3vw, 2rem);
+  --band: clamp(3rem, 2rem + 4vw, 4.5rem);
+  --gutter: clamp(1.25rem, 0.9rem + 1.6vw, 1.75rem);
+  --wrap: 66rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-lg);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: var(--brand);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+::selection {
+  background: var(--brand-soft);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+main:focus {
+  outline: none;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+[id] {
+  scroll-margin-top: var(--space-5);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wrap {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+
+/* Skip link: off screen until focused. */
+.skip {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 10;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--on-sleeve);
+  color: var(--sleeve);
+  font-weight: 650;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: none;
+  outline-color: var(--on-sleeve);
+}
+
+/* ---- Sleeve: header and hero, cobalt in both modes ---- */
+
+.sleeve {
+  background: var(--sleeve);
+  color: var(--on-sleeve);
+}
+
+.sleeve a {
+  color: var(--on-sleeve);
+}
+
+.sleeve :focus-visible {
+  outline-color: var(--on-sleeve);
+}
+
+.sleeve ::selection {
+  background: var(--on-sleeve);
+  color: var(--sleeve);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-5);
+  row-gap: var(--space-1);
+  padding-block: var(--space-4);
+  font-size: var(--font-size-md);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-right: auto;
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+/* The purple icon vanishes on the cobalt header, so it sits on a light plate. */
+.brand img {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--logo-plate);
+}
+
+.nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+}
+
+.nav ul a {
+  display: inline-block;
+  padding-block: var(--space-2);
+  text-decoration: none;
+}
+
+.nav ul a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 40rem) {
+  .nav ul {
+    width: 100%;
+    justify-content: space-between;
+    column-gap: var(--space-3);
+  }
+}
+
+.hero {
+  overflow: clip;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  padding-block: var(--space-5) var(--band);
+}
+
+.hero h1 {
+  max-width: 13em;
+  margin-bottom: var(--space-4);
+  font-size: var(--text-hero);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.lead {
+  max-width: 30em;
+  margin-bottom: var(--space-5);
+  font-size: var(--font-size-lg);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-size: var(--font-size-md);
+}
+
+.chips a {
+  display: inline-block;
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--sleeve-chip);
+  text-decoration: none;
+}
+
+.chips a:hover {
+  background: var(--sleeve-chip-hover);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.meta {
+  margin-top: var(--space-4);
+  font-size: var(--font-size-md);
+}
+
+/* Three app windows fanned out like records pulled from the sleeve. */
+.fan {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  aspect-ratio: 10 / 9;
+}
+
+.fan img {
+  position: absolute;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--record-shadow);
+}
+
+.fan .left {
+  width: 46%;
+  left: 2%;
+  top: 10%;
+  transform: rotate(-7deg);
+}
+
+.fan .right {
+  width: 46%;
+  right: 2%;
+  top: 10%;
+  transform: rotate(7deg);
+}
+
+.fan .front {
+  z-index: 1;
+  width: 52%;
+  left: 24%;
+  top: 0;
+}
+
+@media (min-width: 52rem) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-6);
+    padding-top: var(--space-6);
+  }
+}
+
+/* ---- Buttons ---- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 10px var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: var(--font-size-md);
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.btn:hover {
+  background: color-mix(in srgb, var(--brand) 86%, var(--text));
+}
+
+.btn svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.btn-soft {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.btn-soft:hover {
+  background: color-mix(in srgb, var(--brand-soft) 88%, var(--brand));
+}
+
+.btn-plain {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--brand);
+}
+
+.btn-plain:hover {
+  background: var(--surface-2);
+}
+
+.btn-hero {
+  min-height: 52px;
+  padding: 13px var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--on-sleeve);
+  font-size: var(--font-size-lg);
+}
+
+.sleeve .btn-hero {
+  color: var(--sleeve);
+}
+
+.btn-hero:hover {
+  background: var(--brand-soft);
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-hero:hover {
+    background: color-mix(in srgb, var(--on-sleeve) 88%, var(--sleeve));
+  }
+}
+
+/* ---- Bands and section heads ---- */
+
+.band {
+  padding-block: var(--band);
+}
+
+.kicker {
+  margin-bottom: var(--space-2);
+  color: var(--brand);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-title);
+}
+
+.text {
+  max-width: 34em;
+  color: var(--text-muted);
+}
+
+/* ---- Feature rows ---- */
+
+.features {
+  padding-bottom: var(--space-4);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+  padding-block: var(--space-5);
+}
+
+.row + .row {
+  margin-top: var(--space-5);
+}
+
+.shot {
+  display: block;
+  width: 100%;
+  margin-inline: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.shot-tall {
+  max-width: 18.75rem;
+}
+
+.shot-wide {
+  max-width: 26.25rem;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.78fr) minmax(0, 0.48fr);
+  gap: var(--space-3);
+  align-items: end;
+  max-width: 32rem;
+  margin-inline: auto;
+}
+
+.pair .shot {
+  max-width: none;
+}
+
+.features-after {
+  padding-top: var(--space-6);
+}
+
+@media (min-width: 52rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-6) 3rem;
+    padding-block: var(--space-6);
+  }
+
+  .row + .row {
+    margin-top: 0;
+  }
+
+  .row.flip > :first-child {
+    order: 2;
+  }
+}
+
+/* ---- Stage: dark in both modes, like the app's stage ---- */
+
+.stage {
+  background: var(--stage-bg-neutral);
+  color: var(--on-sleeve);
+}
+
+.stage .kicker {
+  color: var(--stage-muted-neutral);
+}
+
+.stage .text {
+  color: var(--stage-text-neutral);
+}
+
+.stage ::selection {
+  background: var(--stage-text-neutral);
+  color: var(--stage-bg-neutral);
+}
+
+@media (prefers-color-scheme: dark) {
+  .stage {
+    border-block: 1px solid var(--border);
+  }
+}
+
+.stage-shot {
+  display: block;
+  width: 100%;
+  max-width: 60rem;
+  margin-top: var(--space-6);
+  border-radius: var(--radius-lg);
+}
+
+/* ---- Download ---- */
+
+.download {
+  background: var(--surface);
+}
+
+.download .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: clamp(var(--space-4), 5vw, var(--space-5));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+}
+
+.tile:target {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+
+.tile h3 {
+  font-size: var(--font-size-xl);
+}
+
+.tile > p {
+  color: var(--text-muted);
+}
+
+.tile .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+@media (max-width: 24rem) {
+  .tile .actions .btn {
+    padding-inline: var(--space-3);
+  }
+}
+
+.tile .note {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--font-size-sm);
+}
+
+.tile .note a {
+  white-space: nowrap;
+}
+
+.tile code {
+  display: block;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.arm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.arm a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.release {
+  font-size: var(--font-size-md);
+}
+
+/* ---- Promise ---- */
+
+.promise {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-5) var(--space-6);
+  margin-top: var(--space-6);
+}
+
+.promise li {
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--text);
+  color: var(--text-muted);
+  font-size: var(--font-size-md);
+}
+
+.promise strong {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--text);
+  font-size: var(--font-size-xl);
+  letter-spacing: -0.01em;
+}
+
+/* ---- Contribute ---- */
+
+.contribute {
+  background: var(--brand-soft);
+}
+
+.contribute .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.contribute .text {
+  color: var(--text);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 22rem;
+}
+
+.links .btn {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+@media (min-width: 52rem) {
+  .contribute .wrap {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 3rem;
+  }
+
+  .links {
+    justify-self: end;
+    width: 100%;
+  }
+}
+
+/* ---- Footer ---- */
+
+.footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding-block: var(--space-6) 2.25rem;
+  color: var(--text-muted);
+  font-size: var(--font-size-md);
+}
+
+.footer .wrap > p {
+  margin-right: auto;
+}
+
+.footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+}
+
+.footer ul a {
+  display: inline-block;
+  padding-block: var(--space-1);
+}
+
+.footer a[aria-current='page'] {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ---- Text pages: privacy, imprint, 404 ---- */
+
+.prose {
+  padding-block: var(--band);
+}
+
+.prose > *,
+.lost > * {
+  max-width: 36rem;
+}
+
+.prose h1 {
+  margin-bottom: var(--space-5);
+  font-size: var(--text-hero);
+  letter-spacing: -0.025em;
+}
+
+.prose h2 {
+  margin: 2.25rem 0 var(--space-3);
+  font-size: var(--font-size-xl);
+}
+
+.prose p + p,
+.prose address + p,
+.prose p + address {
+  margin-top: var(--space-4);
+}
+
+.prose address {
+  font-style: normal;
+}
+
+.prose .lede {
+  color: var(--text-muted);
+}
+
+.lost {
+  padding-block: calc(var(--band) * 1.5);
+}
+
+.lost h1 {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-hero);
+  letter-spacing: -0.025em;
+}
+
+.lost .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* ---- Motion: the records slide out of the stack once, only if motion is welcome ---- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .fan .left {
+    animation: fan-left 700ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  }
+
+  .fan .right {
+    animation: fan-right 700ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  }
+
+  @keyframes fan-left {
+    from {
+      transform: translateX(28%) rotate(0deg);
+    }
+  }
+
+  @keyframes fan-right {
+    from {
+      transform: translateX(-28%) rotate(0deg);
+    }
+  }
+}

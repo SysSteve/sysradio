@@ -21,13 +21,14 @@
     "format:check": "prettier --check .",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
+    "test:website": "node --test \"website/test/*.test.mjs\" && node website/scripts/build.mjs && node website/scripts/check.mjs",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml -p streamproxy",
     "check:rust": "sh scripts/cargo-docker.sh",
     "check:rust:android": "sh scripts/android.sh check",
     "test:e2e:docker": "sh scripts/e2e-docker.sh",
     "smoke:linux": "sh scripts/linux-smoke.sh",
     "screens": "SCREENS=1 sh scripts/e2e-docker.sh e2e/screenshots.spec.ts",
-    "check": "pnpm format:check && pnpm typecheck && pnpm test && pnpm test:rust"
+    "check": "pnpm format:check && pnpm typecheck && pnpm test && pnpm test:rust && pnpm test:website"
   },
   "dependencies": {
     "@lucide/svelte": "1.55.0",

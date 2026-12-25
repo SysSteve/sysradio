@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SysRadio – free internet radio for Windows, macOS, Linux and Android</title>
+    <meta
+      name="description"
+      content="Tens of thousands of radio stations in a small, fast player for desktop, phone and TV. No ads, no account, no tracking. Free and open source."
+    />
+    <link rel="canonical" href="https://sysradio.org/" />
+    <meta name="theme-color" content="#2a46c8" />
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SysRadio" />
+    <meta property="og:url" content="https://sysradio.org/" />
+    <meta
+      property="og:title"
+      content="SysRadio – free internet radio for Windows, macOS, Linux and Android"
+    />
+    <meta
+      property="og:description"
+      content="Tens of thousands of radio stations in a small, fast player for desktop, phone and TV. No ads, no account, no tracking. Free and open source."
+    />
+    <meta property="og:image" content="https://sysradio.org/assets/img/banner.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="SysRadio: internet radio for your desktop, phone and TV."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/assets/tokens.css" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <script type="module" src="/assets/site.js"></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "SysRadio",
+        "url": "https://sysradio.org/",
+        "description": "Tens of thousands of radio stations in a small, fast player for desktop, phone and TV. No ads, no account, no tracking. Free and open source.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Windows, macOS, Linux, Android",
+        "image": "https://sysradio.org/assets/img/banner.png",
+        "downloadUrl": "https://sysradio.org/#download",
+        "license": "https://opensource.org/license/mit",
+        "offers": {
+          "@type": "Offer",
+          "price": 0,
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="sleeve">
+      <nav class="wrap nav" aria-label="Main">
+        <a class="brand" href="/"
+          ><img src="/assets/icon.svg" alt="" width="32" height="32" />SysRadio</a
+        >
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#download">Download</a></li>
+          <li><a href="#contribute">Contribute</a></li>
+          <li><a href="https://github.com/SysSteve/sysradio">GitHub</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="sleeve hero" aria-labelledby="hero-title">
+        <div class="wrap hero-grid">
+          <div>
+            <h1 id="hero-title">Internet radio that stays out of your way.</h1>
+            <p class="lead">
+              Tens of thousands of stations, live song titles, media keys and a tiny floating
+              player. No ads, no account, no tracking.
+            </p>
+            <a class="btn btn-hero" id="hero-download" href="#download"
+              ><span data-label>Download</span></a
+            >
+            <h2 class="visually-hidden">Other systems</h2>
+            <ul class="chips">
+              <li><a href="#windows">Windows</a></li>
+              <li><a href="#macos">macOS</a></li>
+              <li><a href="#linux">Linux</a></li>
+              <li><a href="#android">Android</a></li>
+              <li><a href="#fire-tv">Fire TV</a></li>
+              <li><a href="#iphone">iPhone</a></li>
+            </ul>
+            <p class="meta">
+              Version <span data-version>latest version</span> · free and open source (MIT)
+            </p>
+          </div>
+          <div class="fan">
+            <img
+              class="left"
+              src="/assets/img/search-dark.png"
+              width="400"
+              height="640"
+              alt="Search with genre buttons and filters for country, language and genre."
+            />
+            <img
+              class="front"
+              src="/assets/img/favorites-dark.png"
+              width="400"
+              height="640"
+              alt="The player with a large station logo and the song title, above the list of favorites."
+            />
+            <img
+              class="right"
+              src="/assets/img/song-history-dark.png"
+              width="400"
+              height="640"
+              alt="Song history: recent titles grouped by day, each with its station and time."
+            />
+          </div>
+        </div>
+      </section>
+
+      <section id="features" aria-labelledby="features-title">
+        <h2 id="features-title" class="visually-hidden">Features</h2>
+
+        <div class="band features">
+          <div class="wrap">
+            <div class="row">
+              <div>
+                <p class="kicker">Find</p>
+                <h3 class="title">Every station, one search away.</h3>
+                <p class="text">
+                  Search the free Radio Browser directory by name, country, language or genre, and
+                  sort by popularity or sound quality. Keep the stations you love as favorites, in
+                  your own order.
+                </p>
+              </div>
+              <img
+                class="shot shot-tall"
+                src="/assets/img/favorites-light.png"
+                width="400"
+                height="640"
+                loading="lazy"
+                decoding="async"
+                alt="The player in light mode, with the favorites below it."
+              />
+            </div>
+            <div class="row flip">
+              <div>
+                <p class="kicker">Remember</p>
+                <h3 class="title">Never lose a song again.</h3>
+                <p class="text">
+                  Song history keeps the last 100 titles your stations played, with station and
+                  time. Tap the heart to keep a song, or search for it on your music service.
+                </p>
+              </div>
+              <img
+                class="shot shot-tall"
+                src="/assets/img/song-history-dark.png"
+                width="400"
+                height="640"
+                loading="lazy"
+                decoding="async"
+                alt="Song history: titles grouped under Today, each with the station, the time, a search button and a heart."
+              />
+            </div>
+          </div>
+        </div>
+
+        <section class="band stage" aria-labelledby="stage-title">
+          <div class="wrap">
+            <p class="kicker">Stage</p>
+            <h2 class="title" id="stage-title">Turn any screen into a stage.</h2>
+            <p class="text">
+              One click fills the screen with a large clock, the song title and a wave that moves
+              with the music. Leave it running: on Windows, macOS, Android and iPhone the display
+              stays awake while you listen.
+            </p>
+            <img
+              class="stage-shot"
+              src="/assets/img/stage-dark.png"
+              width="960"
+              height="540"
+              loading="lazy"
+              decoding="async"
+              alt="The stage: the station logo, the song title, a round clock made of dots and a wide wave on a dark background."
+            />
+          </div>
+        </section>
+
+        <div class="band features features-after">
+          <div class="wrap">
+            <div class="row">
+              <div>
+                <p class="kicker">Everywhere</p>
+                <h3 class="title">On your desk, in your pocket, on the TV.</h3>
+                <p class="text">
+                  Tray, autostart and media keys on Windows, macOS and Linux. On Android it keeps
+                  playing with the screen off, and on Fire TV and Android TV you control it with the
+                  remote.
+                </p>
+              </div>
+              <div class="pair">
+                <img
+                  class="shot"
+                  src="/assets/img/tv-dark.png"
+                  width="960"
+                  height="540"
+                  loading="lazy"
+                  decoding="async"
+                  alt="SysRadio on a TV: a wide player with labeled buttons and the favorites as a row of station covers."
+                />
+                <img
+                  class="shot"
+                  src="/assets/img/phone-dark.png"
+                  width="412"
+                  height="860"
+                  loading="lazy"
+                  decoding="async"
+                  alt="SysRadio on a phone: the player on top, the favorites below."
+                />
+              </div>
+            </div>
+            <div class="row flip">
+              <div>
+                <p class="kicker">Small</p>
+                <h3 class="title">A floating player that stays on top.</h3>
+                <p class="text">
+                  Shrink SysRadio to a small window next to your work and size it freely, from a
+                  single play button to a mini player with spectrum. Every shortcut is yours to
+                  choose, in the app and system-wide.
+                </p>
+              </div>
+              <img
+                class="shot shot-wide"
+                src="/assets/img/floating-player.png"
+                width="420"
+                height="104"
+                loading="lazy"
+                decoding="async"
+                alt="The floating player: a small window with the station logo, the title, controls and the spectrum."
+              />
+            </div>
+            <div class="row">
+              <div>
+                <p class="kicker">Sound</p>
+                <h3 class="title">Shape the sound to your taste.</h3>
+                <p class="text">
+                  A 10-band equalizer with 12 presets, from Bass boost to Voice, and room for your
+                  own. On the desktop and on Android phones.
+                </p>
+              </div>
+              <img
+                class="shot shot-tall"
+                src="/assets/img/equalizer-dark.png"
+                width="400"
+                height="640"
+                loading="lazy"
+                decoding="async"
+                alt="The 10-band equalizer with vertical sliders from 32 Hz to 16 kHz and the Rock preset selected."
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band download" id="download" aria-labelledby="download-title">
+        <div class="wrap">
+          <p class="kicker">Download</p>
+          <h2 class="title" id="download-title">Free on every platform.</h2>
+          <p class="text release">
+            Version <span data-version>latest version</span> ·
+            <a href="https://github.com/SysSteve/sysradio/releases/latest">What’s new</a> ·
+            <a href="https://github.com/SysSteve/sysradio#verify-a-download">Verify a download</a>
+          </p>
+
+          <div class="tiles">
+            <section class="tile" id="windows" aria-labelledby="windows-title">
+              <h3 id="windows-title">Windows</h3>
+              <p>Windows 10 or 11, 64-bit. Installs for your user and updates itself.</p>
+              <div class="actions">
+                <a class="btn" href="/download/windows"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M12 15V3" />
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <path d="m7 10 5 5 5-5" /></svg
+                  >Download installer</a
+                >
+              </div>
+              <p>
+                Or with winget:
+                <code>winget install SysSteve.SysRadio</code>
+              </p>
+              <p class="note">
+                The installer isn’t code-signed yet, so Windows may say “Windows protected your PC”.
+                Choose More info, then Run anyway.
+                <a href="https://github.com/SysSteve/sysradio#windows-and-macos">Step by step</a>
+              </p>
+            </section>
+
+            <section class="tile" id="macos" aria-labelledby="macos-title">
+              <h3 id="macos-title">macOS</h3>
+              <p>macOS 11 Big Sur or later, on Apple silicon and Intel.</p>
+              <div class="actions">
+                <a class="btn" href="/download/macos"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M12 15V3" />
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <path d="m7 10 5 5 5-5" /></svg
+                  >Download DMG</a
+                >
+              </div>
+              <p class="note">
+                The app isn’t notarized yet. If macOS won’t open it, go to System Settings → Privacy
+                &amp; Security and click Open Anyway.
+                <a href="https://github.com/SysSteve/sysradio#windows-and-macos">Step by step</a>
+              </p>
+            </section>
+
+            <section class="tile" id="linux" aria-labelledby="linux-title">
+              <h3 id="linux-title">Linux</h3>
+              <p>
+                AppImage, .deb or .rpm, for x86_64 and aarch64. Needs glibc 2.35 or newer, for
+                example Ubuntu 22.04 or Debian 12.
+              </p>
+              <div class="actions">
+                <a class="btn" href="/download/linux-appimage">AppImage</a>
+                <a class="btn btn-soft" href="/download/linux-deb">.deb</a>
+                <a class="btn btn-soft" href="/download/linux-rpm">.rpm</a>
+              </div>
+              <p class="arm">
+                ARM (aarch64):
+                <a href="/download/linux-appimage-arm64" aria-label="AppImage for ARM">AppImage</a>
+                <a href="/download/linux-deb-arm64" aria-label=".deb for ARM">.deb</a>
+                <a href="/download/linux-rpm-arm64" aria-label=".rpm for ARM">.rpm</a>
+              </p>
+            </section>
+
+            <section class="tile" id="android" aria-labelledby="android-title">
+              <h3 id="android-title">Android</h3>
+              <p>Android 9 or later, on phones and Android TV. One APK for both.</p>
+              <div class="actions">
+                <a class="btn" href="/download/android"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M12 15V3" />
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <path d="m7 10 5 5 5-5" /></svg
+                  >Download APK</a
+                >
+              </div>
+            </section>
+
+            <section class="tile" id="fire-tv" aria-labelledby="fire-tv-title">
+              <h3 id="fire-tv-title">Fire TV</h3>
+              <p>From the Amazon Appstore, with updates through the store.</p>
+              <div class="actions">
+                <a class="btn btn-soft" href="https://www.amazon.com/dp/B0HWKDCZ9X"
+                  >Open in Amazon Appstore<svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M7 7h10v10" />
+                    <path d="M7 17 17 7" /></svg
+                ></a>
+              </div>
+            </section>
+
+            <section class="tile" id="iphone" aria-labelledby="iphone-title">
+              <h3 id="iphone-title">iPhone</h3>
+              <p>
+                There’s no App Store version. With a Mac and a free Apple ID, you can build it
+                yourself.
+              </p>
+              <div class="actions">
+                <a
+                  class="btn btn-soft"
+                  href="https://github.com/SysSteve/sysradio#iphone-build-it-yourself"
+                  >How it works<svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M7 7h10v10" />
+                    <path d="M7 17 17 7" /></svg
+                ></a>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="promise-title">
+        <div class="wrap">
+          <p class="kicker">Promise</p>
+          <h2 class="title" id="promise-title">Small, fast, and nothing collected.</h2>
+          <ul class="promise">
+            <li><strong>No ads</strong> Not now, not later.</li>
+            <li><strong>No account</strong> Your favorites and settings stay on your device.</li>
+            <li>
+              <strong>No tracking</strong> Not in the app, and not on this website: no cookies, no
+              analytics.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band contribute" id="contribute" aria-labelledby="contribute-title">
+        <div class="wrap">
+          <div>
+            <p class="kicker">Contribute</p>
+            <h2 class="title" id="contribute-title">Built in the open.</h2>
+            <p class="text">
+              SysRadio is free and open source under the MIT license. Report a bug, suggest an idea,
+              translate it into your language or send a pull request. Thanks to everyone who already
+              has.
+            </p>
+          </div>
+          <ul class="links">
+            <li>
+              <a class="btn" href="https://github.com/SysSteve/sysradio">SysRadio on GitHub</a>
+            </li>
+            <li>
+              <a class="btn btn-plain" href="https://github.com/SysSteve/sysradio/issues"
+                >Report a bug</a
+              >
+            </li>
+            <li>
+              <a
+                class="btn btn-plain"
+                href="https://github.com/SysSteve/sysradio/blob/main/CONTRIBUTING.md"
+                >How to contribute</a
+              >
+            </li>
+            <li>
+              <a
+                class="btn btn-plain"
+                href="https://github.com/SysSteve/sysradio/graphs/contributors"
+                >Contributors</a
+              >
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap">
+        <p>
+          SysRadio · MIT license · Stations from
+          <a href="https://www.radio-browser.info">Radio Browser</a>
+        </p>
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/imprint/">Imprint</a></li>
+            <li><a href="https://github.com/SysSteve/sysradio">GitHub</a></li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

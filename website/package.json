@@ -1,0 +1,19 @@
+{
+  "name": "sysradio-website",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "check:release": "node scripts/check-release.mjs",
+    "serve": "node scripts/serve.mjs",
+    "deploy": "sh scripts/deploy.sh"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  },
+  "engines": {
+    "node": ">=22.19"
+  }
+}
