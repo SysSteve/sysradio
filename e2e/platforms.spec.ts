@@ -428,7 +428,15 @@ test.describe('tv', () => {
       await expect(pop).toBeFocused();
       await page.keyboard.press('ArrowLeft');
       await expect(rock).toBeFocused();
-      await page.clock.fastForward('00:11');
+      // Every key press restarts the 30 s timer; the shelf closes 30 s after the last one.
+      await page.clock.fastForward('00:25');
+      await page.keyboard.press('ArrowRight');
+      await page.clock.fastForward('00:25');
+      await expect(shelf).toBeVisible();
+      await page.keyboard.press('ArrowLeft');
+      await page.clock.fastForward('00:29');
+      await expect(shelf).toBeVisible();
+      await page.clock.fastForward('00:02');
       await expect(shelf).toHaveCount(0);
       await expect(dialog.getByText('Beispielwelle Pop', { exact: true })).toBeVisible();
     });

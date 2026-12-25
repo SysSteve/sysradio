@@ -70,7 +70,7 @@
       ctx.globalAlpha = 0.42;
 
       if (still) energy?.(0);
-      if (reduced && style === 'wave') {
+      if (reduced) {
         // A calm line: no motion at all.
         ctx.fillRect(0, height / 2 - 1, width, 2);
         return;
@@ -98,7 +98,7 @@
         // Two pairs of smooth contours follow the same envelope as the bars.
         ctx.lineWidth = Math.max(2, slot * 0.16);
         for (const scale of [1, 0.58]) {
-          ctx.globalAlpha = scale === 1 ? 0.74 : 0.32;
+          ctx.globalAlpha = scale === 1 ? 0.42 : 0.18;
           for (const sign of [-1, 1]) {
             ctx.beginPath();
             ctx.moveTo(0, height / 2);
@@ -117,7 +117,7 @@
         if (style === 'pulse') {
           const x = (i + 0.5) * slot;
           const radius = slot * (0.14 + shown[i]! * 0.28);
-          ctx.globalAlpha = 0.45 + 0.44 * shown[i]!;
+          ctx.globalAlpha = 0.2 + 0.22 * shown[i]!;
           ctx.beginPath();
           ctx.arc(x, height / 2, radius, 0, Math.PI * 2);
           ctx.fill();

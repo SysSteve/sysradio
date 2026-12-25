@@ -26,9 +26,10 @@
   let idle: ReturnType<typeof setTimeout>;
   const buttons = () => [...row.querySelectorAll('button')];
 
-  function activity() {
+  // Every key press while the shelf is open restarts the timer (WCAG 2.2.1: enough time).
+  export function activity() {
     clearTimeout(idle);
-    idle = setTimeout(onclose, 10_000);
+    idle = setTimeout(onclose, 30_000);
   }
 
   function focus(button: HTMLButtonElement | undefined) {

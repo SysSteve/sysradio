@@ -74,6 +74,7 @@
   export function handleRemote(event: KeyboardEvent) {
     const key = event.key;
     const direction = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
+    if (browsing) shelf?.activity();
     if (event.repeat && !direction) return true;
     if (key === 'Escape' || key === 'Backspace' || key === 'GoBack') return back('key');
     if (browsing) {
