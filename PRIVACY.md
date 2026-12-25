@@ -3,6 +3,9 @@
 SysRadio does not collect, store or send personal data to the SysRadio project. There is no
 account, no analytics, no tracking and no advertising.
 
+This notice covers the SysRadio app. The website sysradio.org has its own
+[privacy notice](https://sysradio.org/privacy/).
+
 SysRadio saves your favorite stations, liked songs, station and song history and settings
 in the app data folder on your device. Android can also back up this data (see below).
 Uninstalling SysRadio and deleting that folder removes it. Station logos that SysRadio has

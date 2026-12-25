@@ -19,8 +19,9 @@ your way: it lives in the tray, answers to your media keys, shows what is playin
 shapes the sound to your taste. On Android it keeps playing with the screen off and listens to
 the lock screen, Bluetooth headphones and the TV remote. No account, no ads, no tracking.
 
-**[Download for Windows, macOS, Linux and Android →](https://github.com/SysSteve/sysradio/releases/latest)**
-On iPhone, you can [build it yourself](#iphone-build-it-yourself).
+**[Download for Windows, macOS, Linux and Android →](https://sysradio.org/#download)**
+On iPhone, you can [build it yourself](#iphone-build-it-yourself). More on
+[sysradio.org](https://sysradio.org).
 
 ## A closer look
 
@@ -158,10 +159,10 @@ See [Known limitations](#known-limitations) for the details per system.
 | **Disk space**  | under 10 MB                                                                                                   | about 15 MB                            | deb and rpm about 4 MB plus their dependencies; the AppImage well over 70 MB           |
 | **Rights**      | no administrator rights needed (installs for your user)                                                       | drag into Applications                 | deb and rpm install through your package manager; the AppImage runs without installing |
 
-**Android:** Android 7.0 or later on a phone, Fire TV or Android TV with an ARM processor
-(64-bit or 32-bit), and Android System WebView 105 or later. SysRadio tells you if the WebView
-is too old. Fire TV devices with Vega OS (some newer sticks) cannot run Android apps, so
-SysRadio does not run there.
+**Android:** Android 9 or later on a phone, Fire TV (Fire OS 7 or later) or Android TV with an
+ARM processor (64-bit or 32-bit), and Android System WebView 105 or later. SysRadio tells you
+if the WebView is too old. Fire TV devices with Vega OS (some newer sticks) cannot run Android
+apps, so SysRadio does not run there.
 
 **iPhone:** iOS 16 or later, a Mac with Xcode and a free Apple ID (see
 [below](#iphone-build-it-yourself)).
@@ -172,7 +173,7 @@ as its bitrate: 128 kbit/s is roughly 60 MB per hour, high-quality 320 kbit/s st
 
 ## Install
 
-Download the latest version from
+Download the latest version from [sysradio.org](https://sysradio.org/#download) or from
 [Releases](https://github.com/SysSteve/sysradio/releases/latest).
 
 ### Windows and macOS
