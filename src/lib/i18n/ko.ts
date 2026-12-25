@@ -34,6 +34,11 @@ export const ko: Messages = {
   'stage.label': '스테이지',
   'stage.stopped': '정지됨',
   'stage.close': '스테이지 닫기',
+  'stage.choose': 'OK로 재생 · ↑ 닫기',
+  'stage.visual': '보기',
+  'stage.wave': '파형',
+  'stage.ribbon': '리본',
+  'stage.pulse': '펄스',
 
   'sleep.label': '취침 타이머',
   'sleep.shortLabel': '취침',

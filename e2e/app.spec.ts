@@ -948,7 +948,7 @@ test.describe('tv band and cover shelf', () => {
     );
   });
 
-  for (const language of ['de', 'en', 'es', 'fr', 'tr'])
+  for (const language of ['de', 'en', 'es', 'fr', 'ko', 'tr'])
     test(`tv band: one row of pills, a steady band (${language})`, async ({ page }) => {
       await tv(page, SEVEN, { lastStationId: 's2', language });
       await page.locator('.pill.main').click();
